@@ -1,3 +1,4 @@
+using Ponavljanje;
 using Ponavljanje.Demos;
 
 while (true)
@@ -17,6 +18,7 @@ while (true)
     Console.WriteLine(" 9  Closure");
     Console.WriteLine("10  For zamka");
     Console.WriteLine("11  Mini zadatak");
+    Console.WriteLine("99  Sve na jednom mjestu (cjelina)");
     Console.WriteLine(" q  Izlaz");
     Console.Write("Izbor: ");
 
@@ -37,6 +39,7 @@ while (true)
         case "9": Demo09.Run(); break;
         case "10": Demo10.Run(); break;
         case "11": Demo11.Run(); break;
+        case "99": Sve.Run(); break;
         case "q": return;
         default: Console.WriteLine("Nepoznat izbor."); break;
     }
