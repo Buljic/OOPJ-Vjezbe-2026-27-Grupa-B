@@ -7,9 +7,9 @@ account.BalanceChanged += Log;
 account.BalanceChanged += Sms;
 account.Deposit(100m);
 
-account.BalanceChanged = Fake; // replaces all handlers
+account.BalanceChanged = Fake; // zamijeni sve handlere
 account.Deposit(50m);
-account.BalanceChanged(1_000_000m); // fake event
+account.BalanceChanged(1_000_000m); // poziv izvana
 
 class Account
 {
