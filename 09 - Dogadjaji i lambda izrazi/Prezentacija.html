@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOPJ 09 - Events and Lambdas</title>
+<style>
+  :root{
+    --ink:#232A36; --ink-2:#2E3644; --paper:#F7F4EF; --paper-2:#EFEAE2;
+    --line:#DED7CB; --coral:#E08A6A; --coral-soft:#F4DDD3; --muted:#6E675E;
+    --code-bg:#1E242E; --code-fg:#E9E5DD; --code-cm:#8FA0B8;
+    --bad:#A8513F; --ok:#4F7A5B;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --shadow: 0 18px 60px rgba(35,42,54,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#11151C;font-family:var(--sans);color:var(--ink);overflow:hidden}
+  #viewport{position:fixed;inset:0;display:grid;place-items:center}
+  #stage{width:1280px;height:720px;position:relative;transform-origin:center center;background:var(--paper);box-shadow:var(--shadow);border-radius:6px;overflow:hidden}
+  .slide{position:absolute;inset:0;padding:62px 84px 58px;display:none;flex-direction:column;background:var(--paper)}
+  .slide.active{display:flex}
+  .slide.dark{background:var(--ink);color:#F4F1EA}
+  .kicker{font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);font-weight:700;margin:0 0 14px}
+  h1{font-size:74px;line-height:1.02;letter-spacing:-.025em;margin:0 0 16px;font-weight:800;max-width:1000px}
+  h2{font-size:44px;line-height:1.07;letter-spacing:-.02em;margin:0 0 22px;font-weight:800;max-width:1050px}
+  p{font-size:21px;line-height:1.4;margin:0;color:var(--ink-2)}
+  .cover{justify-content:center}
+  .cover .sub{font-size:26px;color:#C9CED8;max-width:760px;line-height:1.35;margin-top:4px}
+  .squares{position:absolute;right:88px;bottom:58px;display:grid;grid-template-columns:repeat(4,26px);gap:6px}
+  .squares i{display:block;height:26px;border-radius:3px;background:#394252}
+  .squares i:nth-child(-n+4){background:var(--coral)}
+  code{font-family:var(--mono);font-size:.9em}
+  pre{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:12px;padding:20px 24px;font-family:var(--mono);font-size:16px;line-height:1.5;white-space:pre-wrap;overflow:hidden}
+  pre.small{font-size:14px;line-height:1.4}
+  .cm{color:var(--code-cm)}
+  .kw{color:#C792EA}
+  .str{color:#A5D6A7}
+  .typ{color:#82AAFF}
+  .num{color:#F78C6C}
+  .bad{color:#F0A08A}
+  .two{display:grid;grid-template-columns:1.08fr .92fr;gap:42px;align-items:center;flex:1;min-height:0}
+  .two.even{grid-template-columns:1fr 1fr}
+  .two.code-wide{grid-template-columns:1.3fr .7fr}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .explain{font-size:18px;line-height:1.35;color:var(--ink-2);margin:-8px 0 16px;max-width:1000px}
+  .takeaway{margin-top:auto;border-left:4px solid var(--coral);padding:18px 0 8px 16px;font-size:23px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+  .flow{display:flex;flex-direction:column;gap:9px}
+  .node{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:12px 18px;font-size:20px;font-weight:650}
+  .node .small{display:block;font-size:14px;color:var(--muted);font-weight:500;margin-top:2px}
+  .arrow{font-size:20px;color:var(--coral);padding-left:12px;line-height:1}
+  .chips{display:flex;gap:9px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:15px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px}
+  table{border-collapse:collapse;width:100%;font-size:21px}
+  th,td{text-align:left;padding:12px 15px;border-bottom:1px solid var(--line)}
+  th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  td code{font-size:.95em;background:var(--paper-2);padding:2px 7px;border-radius:5px}
+  .yes{color:var(--ok);font-weight:700}
+  .no{color:var(--bad);font-weight:700}
+  .bigout{font:700 70px/1 var(--mono);letter-spacing:-.04em;color:var(--ink)}
+  .outlabel{font-size:15px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:6px}
+  .panel{border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff}
+  .panel h4{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .panel.badp{border-color:#E3B7AA}
+  .panel.okp{border-color:#BFD4C6}
+  .bullets{margin:0;padding-left:24px}
+  .bullets li{font-size:22px;line-height:1.38;margin-bottom:10px}
+  .apps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .apps li{font-size:22px;line-height:1.35;padding-left:30px;position:relative}
+  .apps li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:3px;background:var(--coral)}
+  .apps code{background:var(--paper-2);padding:1px 6px;border-radius:5px}
+  .sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:15px}
+  .sum li{font-size:25px;font-weight:650;letter-spacing:-.01em;padding-left:30px;position:relative;line-height:1.25}
+  .sum li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:3px;background:var(--coral)}
+  #bar{position:fixed;left:0;bottom:0;height:3px;background:var(--coral);width:0;transition:width .18s ease;z-index:20}
+  @media print{
+    html,body{overflow:visible;background:#fff}
+    #viewport{position:static;display:block}
+    #stage{width:auto;height:auto;transform:none!important;box-shadow:none;border-radius:0}
+    .slide{display:flex!important;position:relative;inset:auto;width:1280px;height:720px;page-break-after:always}
+    #bar{display:none!important}
+    @page{size:1280px 720px;margin:0}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <section class="slide dark cover active">
+    <p class="kicker">OOPJ · Week 09</p>
+    <h1>Events and Lambdas</h1>
+    <p class="sub">Zašto delegati postoje, šta je event i šta lambda pamti.</p>
+    <div class="squares"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Motivacija</p>
+    <h2>Zašto delegate?</h2>
+    <p class="explain">Zamisli <code>OrderService</code> koji sam šalje email i SMS. Ako želimo da se promjena samo zapiše u konzolu (log) ili da test provjeri ponašanje bez slanja poruka, moramo mijenjati ovu metodu.</p>
+    <div class="two">
+      <pre>// OrderService.cs
+class OrderService
+{
+    public void Notify(int orderId)
+    {
+        // hard-coded
+        Console.WriteLine($"Email {orderId}");
+        Console.WriteLine($"SMS {orderId}");
+    }
+}</pre>
+      <div class="stack">
+        <p>Metoda <code>Notify</code> trenutno sama odlučuje da pošalje email i SMS. Log je npr. <code>Console.WriteLine($"Order {orderId} promijenjen")</code>; test je metoda koja provjeri rezultat bez slanja pravih poruka. Ako dodamo bilo šta od toga, moramo mijenjati kod <code>Notify</code>.</p>
+        <p>Na primjer, za test bez emaila morali bismo zakomentarisati liniju ili dodati <code>if</code>. Svaka promjena notifikacije dira glavnu metodu.</p>
+        <p>Zato želimo da kod koji poziva <code>Notify</code> proslijedi metodu. Tada <code>Notify</code> ne zna šta se tačno izvršava, samo poziva proslijeđenu metodu.</p>
+      </div>
+    </div>
+    <div class="takeaway">Delegate nam dozvoljava da metodu proslijedimo kao parametar.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Delegati</p>
+    <h2>Delegat je tip koji drži metodu</h2>
+    <p class="explain">Delegat nije metoda. To je <strong>tip</strong>, kao <code>int</code> ili <code>string</code>: opisuje šta promjenljiva može držati i šta možeš s njom raditi. Promjenljiva tog tipa drži metodu sa istim parametrima i istim return type-om.</p>
+    <div class="two">
+      <pre>// Program.cs
+void Email(int id) =&gt; Console.WriteLine($"Email {id}");
+void Sms(int id) =&gt; Console.WriteLine($"SMS {id}");
+
+OrderNotification n = Email; // void (int)
+n(17);
+n += Sms;
+n(18);
+
+delegate void OrderNotification(int id); // tip poslije top-level koda</pre>
+      <div class="stack">
+        <p><code>OrderNotification</code> je naš delegate tip: <code>void (int)</code>. <code>Action&lt;int&gt;</code> je ugrađeni delegate sa istim potpisom; to je drugi tip, ne isti tip. <code>n</code> može držati jednu metodu ili listu metoda.</p>
+      </div>
+    </div>
+    <div class="takeaway">Isti potpis = isti parametri i isti return type.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Problem</p>
+    <h2>Problem: javno polje delegata</h2>
+    <p class="explain"><code>Order</code> treba da obavijesti druge kada se status promijeni. Ako polje bude javno, drugi fajl može ga zamijeniti ili pozvati.</p>
+    <div class="two">
+      <div class="stack">
+        <pre>// Order.cs
+class Order
+{
+    public Action&lt;int&gt;? StatusChanged; // javno
+    public void ChangeStatus(int s)
+        =&gt; StatusChanged?.Invoke(s);
+}</pre>
+        <pre>// Program.cs
+void Fake(int s) =&gt; Console.WriteLine($"Fake {s}");
+var order = new Order();
+order.StatusChanged = Fake; // zamijeni sve
+order.StatusChanged(99);    // lažni event</pre>
+      </div>
+      <p><code>Program.cs</code> može zamijeniti cijelu listu handlera i izmisliti događaj koji se nije desio. <code>Order</code> to ne može spriječiti. <code>Invoke</code> je metoda delegatea koja poziva sve handlere; <code>?.</code> znači da se ne poziva ako je polje null. <code>Action&lt;int&gt;?</code> znači da polje smije biti null.</p>
+    </div>
+    <div class="takeaway">Javno polje ne štiti listu handlera.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Rješenje</p>
+    <h2>Event je delegate polje sa pravilima</h2>
+    <p class="explain"><code>event</code> nije novi tip. To je delegate polje koje spolja dozvoljava samo <code>+=</code> i <code>-=</code>. Handler je metoda koja se izvršava kada se event dogodi; klasa poziva sve handlere preko <code>Invoke</code>.</p>
+    <div class="two even">
+      <div class="stack">
+        <pre class="small">// Program.cs
+void SendEmail(int status) =&gt; Console.WriteLine($"Email: {status}");
+var order = new Order();
+order.StatusChanged += SendEmail; // subscribe
+order.ChangeStatus(1);            // raise event</pre>
+      </div>
+      <pre>// Order.cs
+class Order
+{
+    public event Action&lt;int&gt;? StatusChanged;
+
+    public void ChangeStatus(int status)
+    {
+        StatusChanged?.Invoke(status); // poziva
+    }
+}</pre>
+    </div>
+    <div class="takeaway">Spolja samo <code>+=</code> i <code>-=</code>. Klasa poziva handlere preko <code>Invoke</code>.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Standardni obrazac</p>
+    <h2>EventArgs i EventHandler</h2>
+    <p class="explain"><code>EventArgs</code> je osnovna .NET klasa za podatke događaja. Naslijediš je i dodaš svoja polja. <code>EventHandler&lt;T&gt;</code> je ugrađeni delegate tip <code>void (object? sender, T e)</code>.</p>
+    <div class="two code-wide">
+      <pre class="small">// Order.cs
+class OrderEventArgs(int id, string status) : EventArgs
+{
+    public int Id { get; } = id;
+    public string Status { get; } = status;
+}
+
+class Order
+{
+    public event EventHandler&lt;OrderEventArgs&gt;? StatusChanged;
+
+    public void ChangeStatus(string status)
+        =&gt; OnStatusChanged(new OrderEventArgs(17, status));
+
+    protected virtual void OnStatusChanged(OrderEventArgs e)
+        =&gt; StatusChanged?.Invoke(this, e);
+}</pre>
+      <div class="stack">
+        <p><code>OrderEventArgs</code> nosi id i status. <code>EventHandler&lt;T&gt;</code> je standardni potpis: <code>sender</code> je objekat koji je podigao event, a <code>e</code> su podaci. <code>OnStatusChanged</code> poziva event i zove se iz <code>ChangeStatus</code>. <code>?.Invoke</code> provjeri ima li handlera.</p>
+      </div>
+    </div>
+    <div class="takeaway">EventArgs nosi podatke. OnX poziva event. ?.Invoke štiti od null.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Odjava</p>
+    <h2>Odjava traži jednak delegat</h2>
+    <p class="explain"><code>(_, e) =&gt; ...</code> je lambda: metoda bez imena. <code>_</code> znači da <code>sender</code> ne koristimo. <code>-=</code> uklanja samo jednak delegat; dvije odvojeno napisane lambde nisu iste.</p>
+    <div class="two">
+      <pre>// Program.cs
+var order = new Order();
+
+order.StatusChanged += (_, e) =&gt; Console.WriteLine(e.Status);
+order.StatusChanged -= (_, e) =&gt; Console.WriteLine(e.Status); // ne treba racunati da uklanja
+order.ChangeStatus("Paid"); // A se javlja
+
+EventHandler&lt;OrderEventArgs&gt; h =
+    (_, e) =&gt; Console.WriteLine(e.Status);
+
+order.StatusChanged += h;
+order.StatusChanged -= h; // sacuvana: uklanja
+order.ChangeStatus("Shipped"); // samo A</pre>
+      <div class="stack">
+        <p>Lambda izraz ne mora uvijek napraviti novu instancu; kompajler je može keširati. Zato ne pretpostavljaj da će <code>-=</code> sa novom lambdom ukloniti staru. Sačuvaj delegat u promjenljivu i odjavi tu promjenljivu. Imenovana metoda je jednaka svaki put.</p>
+      </div>
+    </div>
+    <div class="takeaway"><code>-=</code> poredi delegate, ne tekst koda.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambda · Problem</p>
+    <h2>Zašto lambda?</h2>
+    <p class="explain">Ako je metoda duga jedna linija i koristi se samo na jednom mjestu, ime joj je višak. Lambda je upisuje tamo gdje se koristi.</p>
+    <div class="two">
+      <pre>int[] numbers = [1, 2, 3, 4, 5, 6];
+
+// prije
+static bool IsEven(int x) =&gt; x % 2 == 0;
+var before = Array.FindAll(numbers, IsEven);
+
+// poslije
+var after = Array.FindAll(numbers, x =&gt; x % 2 == 0);</pre>
+      <div class="stack">
+        <p><code>Array.FindAll</code> prima metodu koja uzima <code>int</code> i vraća <code>bool</code>.</p>
+        <p><code>IsEven</code> se koristi samo tu.</p>
+        <p>Lambda stavlja kondiciju na mjesto upotrebe.</p>
+      </div>
+    </div>
+    <div class="takeaway">Nema posebne metode za kondiciju od jedne linije.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambda · Definicija</p>
+    <h2>Lambda je metoda bez imena</h2>
+    <div class="two">
+      <pre>int[] numbers = [1, 2, 3, 4, 5, 6];
+
+Func&lt;int, int&gt; square = x =&gt; x * x;
+Func&lt;int, int, bool&gt; equal = (x, y) =&gt; x == y;
+
+var evens = Array.FindAll(numbers, x =&gt; x % 2 == 0);
+Console.WriteLine(string.Join(", ", evens)); // 2, 4, 6
+
+Action&lt;string&gt; greet = name =&gt;
+    Console.WriteLine($"Hello, {name}!");</pre>
+      <div class="stack">
+        <p><code>Func&lt;int,int&gt;</code> = <code>int (int)</code>. Kod <code>Func</code> je zadnji tip return.</p>
+        <p><code>Action&lt;string&gt;</code> = <code>void (string)</code>.</p>
+        <p><code>x =&gt; x * x</code> je ista ideja kao JS arrow function.</p>
+        <p>Bez tipa lijevo, <code>var f = x =&gt; x * x;</code> ne kompajlira.</p>
+      </div>
+    </div>
+    <div class="takeaway">Delegate tip govori kompajleru šta lambda prima i vraća.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambda · Praktično</p>
+    <h2>Gdje se lambda stvarno koristi</h2>
+    <div class="two">
+      <pre>var names = new List&lt;string&gt;();
+names.Add("Ana");
+names.Add("Marko");
+names.Add("Jasmina");
+
+var shortNames = names.FindAll(n =&gt; n.Length &lt; 5);
+names.Sort((a, b) =&gt; a.Length - b.Length);
+names.ForEach(n =&gt; Console.WriteLine(n));
+
+Console.WriteLine(string.Join(", ", shortNames));</pre>
+      <div class="stack">
+        <p>Filtriranje liste.</p>
+        <p>Sortiranje po kriteriju.</p>
+        <p>Ispis svakog elementa.</p>
+        <p>UI callback: <code>button.Click += (_, _) =&gt; ...;</code></p>
+        <p><code>FindAll</code> traži <code>Predicate&lt;T&gt;</code> (bool), <code>Sort</code> traži <code>Comparison&lt;T&gt;</code> (neg/0/poz), <code>ForEach</code> traži <code>Action&lt;T&gt;</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Gdje god se očekuje metoda, možeš poslati lambdu.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Closure · Problem</p>
+    <h2>Lambda koristi varijablu izvana</h2>
+    <div class="two">
+      <pre>int min = 100;
+Func&lt;int, bool&gt; isBig = x =&gt; x &gt;= min;
+
+Console.WriteLine(isBig(150)); // True
+
+min = 200;
+Console.WriteLine(isBig(150)); // ?</pre>
+      <div class="stack">
+        <p>Da li lambda koristi <code>100</code> ili novo <code>200</code>?</p>
+        <p>Varijabla se može promijeniti poslije kreiranja lambde.</p>
+        <p>Kao filter narudžbi: <code>o =&gt; o.Amount &gt;= min</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Na ovo pitanje odgovara closure.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Closure · Definicija</p>
+    <h2>Closure pamti varijablu, ne kopiju</h2>
+    <div class="two">
+      <pre>int min = 100;
+Func&lt;int, bool&gt; isBig = x =&gt; x &gt;= min;
+
+Console.WriteLine(isBig(150)); // True
+min = 200;
+Console.WriteLine(isBig(150)); // False
+
+Func&lt;int&gt; counter = MakeCounter();
+Console.WriteLine(counter()); // 1
+Console.WriteLine(counter()); // 2
+
+static Func&lt;int&gt; MakeCounter()
+{
+    int n = 0;
+    return () =&gt; ++n;
+}</pre>
+      <div class="stack">
+        <p>Lambda pamti varijablu, ne njenu vrijednost u trenutku kreiranja.</p>
+        <p>Zato poslije <code>min = 200</code> ista lambda daje <code>False</code>.</p>
+        <p>Varijabla živi dok živi lambda; zato brojač radi.</p>
+        <p>To je closure: funkcija + varijable koje je uhvatila.</p>
+      </div>
+    </div>
+    <div class="takeaway">Closure = lambda + uhvaćene varijable.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Closure · Zamka</p>
+    <h2>Jedna varijabla za cijelu for petlju</h2>
+    <p class="explain">Zamka: lambda se ne izvršava kada je dodata. <code>actions.Add</code> samo pamti kod. Tek <code>foreach</code> ga poziva, kada je petlja gotova i <code>i</code> je 3. Zato sve tri lambde ispisuju 3.</p>
+    <div class="two">
+      <pre class="small">var actions = new List&lt;Action&gt;();
+
+for (int i = 0; i &lt; 3; i++)
+    actions.Add(() =&gt; Console.Write($"{i} "));
+
+foreach (var a in actions) a();
+
+actions.Clear();
+
+for (int i = 0; i &lt; 3; i++)
+{
+    int copy = i;
+    actions.Add(() =&gt; Console.Write($"{copy} "));
+}
+
+foreach (var a in actions) a();
+Console.WriteLine(); // 0 1 2</pre>
+      <div class="stack">
+        <div class="bigout">3 3 3</div>
+        <div class="outlabel">sve vide i = 3</div>
+        <div class="bigout" style="margin-top:16px">0 1 2</div>
+        <div class="outlabel">svaka ima svoju kopiju</div>
+      </div>
+    </div>
+    <div class="takeaway">Lambda se poziva kasnije, kada petlja završi. Zato sve vide <code>i = 3</code>. Kopija unutar iteracije daje svakoj svoju varijablu.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Zadatak</p>
+    <h2>Event za status narudžbe</h2>
+    <div class="two">
+      <ul class="bullets">
+        <li>Dodaj <code>StatusChanged</code> event sa <code>StatusEventArgs</code>: stari i novi status.</li>
+        <li>Pozovi ga samo kada se status stvarno promijeni.</li>
+        <li>Dodaj email i SMS handler; ukloni SMS poslije prve promjene.</li>
+        <li>Koristi lambdu da svaku promjenu dodaš u listu.</li>
+      </ul>
+      <div class="flow">
+        <div class="node">Created</div><div class="arrow">↓</div>
+        <div class="node">Paid</div><div class="arrow">↓</div>
+        <div class="node">Shipped</div><div class="arrow">↓</div>
+        <div class="node">Delivered</div>
+        <p class="outlabel" style="margin-top:8px">isti status: nema eventa</p>
+        <p style="font-size:14px;color:var(--muted);margin-top:10px"><code>StatusEventArgs</code>: <code>OldStatus</code>, <code>NewStatus</code>; <code>OrderStatus</code>: Created, Paid, Shipped, Delivered.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Sažetak</p>
+    <h2>Ključne stvari</h2>
+    <div class="content">
+      <ul class="sum">
+        <li>Delegat je tip koji drži metodu; isti parametri i return type.</li>
+        <li>Event je lista handlera sa pravilima; spolja samo <code>+=</code> i <code>-=</code>.</li>
+        <li>Klasa koja posjeduje event poziva handlere.</li>
+        <li>Lambda je metoda bez imena; tip dolazi iz delegatea.</li>
+        <li>Closure pamti varijablu; <code>for</code> dijeli jednu varijablu.</li>
+      </ul>
+    </div>
+  </section>
+</div></div>
+<div id="bar"></div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const bar=document.getElementById('bar');
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    bar.style.width=`${((i+1)/slides.length)*100}%`;
+    try{localStorage.setItem('oopj09-slide',String(i));}catch(e){}
+  }
+  function fit(){
+    const stage=document.getElementById('stage');
+    const s=Math.min(window.innerWidth/1280,window.innerHeight/720);
+    stage.style.transform=`scale(${s})`;
+  }
+  document.addEventListener('keydown',(e)=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}
+    else if(e.key==='Home'){e.preventDefault();show(0);}
+    else if(e.key==='End'){e.preventDefault();show(slides.length-1);}
+    else if(e.key.toLowerCase()==='f'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    else if(e.key.toLowerCase()==='p'){window.print();}
+  });
+  window.addEventListener('resize',fit);
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function highlight(pre){
+    const code=pre.textContent;
+    const re=/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:public|private|protected|static|void|class|delegate|event|new|return|var|int|string|bool|decimal|Action|Func|EventHandler|EventArgs|if|else|for|foreach|in|true|false|null)\b|\b[A-Z][A-Za-z0-9_]*\b)/g;
+    let out='',last=0,m;
+    while((m=re.exec(code))){
+      out+=esc(code.slice(last,m.index));
+      const t=m[0];
+      if(t.startsWith('//')) out+=`<span class="cm">${esc(t)}</span>`;
+      else if(t.startsWith('"')) out+=`<span class="str">${esc(t)}</span>`;
+      else if(/^[A-Z]/.test(t)) out+=`<span class="typ">${esc(t)}</span>`;
+      else out+=`<span class="kw">${esc(t)}</span>`;
+      last=m.index+t.length;
+    }
+    out+=esc(code.slice(last));
+    pre.innerHTML=out;
+  }
+  document.querySelectorAll('pre').forEach(highlight);
+  fit();
+  const qs=new URLSearchParams(location.search);
+  let start=0;
+  if(qs.has('slide'))start=Math.max(0,(parseInt(qs.get('slide'),10)||1)-1);
+  else{try{start=parseInt(localStorage.getItem('oopj09-slide')||'0',10)||0;}catch(e){}}
+  show(start);
+</script>
+</body>
+</html>

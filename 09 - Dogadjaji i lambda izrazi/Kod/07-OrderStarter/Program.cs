@@ -1,5 +1,5 @@
 // Zadatak 09: Order status event
-// Popuni TODO dijelove. Ovo je starter, ne rjesenje.
+// Popuni TODO dijelove.
 
 var order = new Order(17, "Ajna");
 var log = new List<string>();

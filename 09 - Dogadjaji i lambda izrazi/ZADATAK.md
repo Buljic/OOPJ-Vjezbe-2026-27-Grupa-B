@@ -1,6 +1,6 @@
-Starter: `Kod/07-OrderStarter/Program.cs`. Rjesenje nije u studentskom repou.
-
 # Task 09: Order status
+
+Starter: `Kod/07-OrderStarter/Program.cs`.
 
 Class `Order` has `Id`, `Customer` and `Status`. Statuses are `Created`, `Paid`, `Shipped`, `Delivered`.
 
