@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOPJ 10 - Interfejsi, nasljedjivanje, operatori, lambde, delegati, mape</title>
+<style>
+  :root{
+    --ink:#232A36; --ink-2:#2E3644; --paper:#F7F4EF; --paper-2:#EFEAE2;
+    --line:#DED7CB; --coral:#E08A6A; --coral-soft:#F4DDD3; --muted:#6E675E;
+    --code-bg:#1E242E; --code-fg:#E9E5DD; --code-cm:#8FA0B8;
+    --bad:#A8513F; --ok:#4F7A5B;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --shadow: 0 18px 60px rgba(35,42,54,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#11151C;font-family:var(--sans);color:var(--ink);overflow:hidden}
+  #viewport{position:fixed;inset:0;display:grid;place-items:center}
+  #stage{width:1280px;height:720px;position:relative;transform-origin:center center;background:var(--paper);box-shadow:var(--shadow);border-radius:6px;overflow:hidden}
+  .slide{position:absolute;inset:0;padding:62px 84px 58px;display:none;flex-direction:column;background:var(--paper)}
+  .slide.active{display:flex}
+  .slide.dark{background:var(--ink);color:#F4F1EA}
+  .kicker{font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);font-weight:700;margin:0 0 14px}
+  h1{font-size:74px;line-height:1.02;letter-spacing:-.025em;margin:0 0 16px;font-weight:800;max-width:1000px}
+  h2{font-size:44px;line-height:1.07;letter-spacing:-.02em;margin:0 0 20px;font-weight:800;max-width:1050px}
+  p{font-size:21px;line-height:1.4;margin:0;color:var(--ink-2)}
+  p.small{font-size:18px;line-height:1.42}
+  .cover{justify-content:center}
+  .cover .sub{font-size:26px;color:#C9CED8;max-width:780px;line-height:1.35;margin-top:4px}
+  .squares{position:absolute;right:88px;bottom:58px;display:grid;grid-template-columns:repeat(4,26px);gap:6px}
+  .squares i{display:block;height:26px;border-radius:3px;background:#394252}
+  .squares i:nth-child(-n+4){background:var(--coral)}
+  code{font-family:var(--mono);font-size:.9em}
+  pre{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:12px;padding:18px 22px;font-family:var(--mono);font-size:14px;line-height:1.4;white-space:pre-wrap;overflow:hidden}
+  pre.small{font-size:13px;line-height:1.4}
+  .cm{color:var(--code-cm)}
+  .kw{color:#C792EA}
+  .str{color:#A5D6A7}
+  .typ{color:#82AAFF}
+  .num{color:#F78C6C}
+  .bad{color:#F0A08A}
+  .two{display:grid;grid-template-columns:1.08fr .92fr;gap:40px;align-items:center;flex:1;min-height:0}
+  .two.even{grid-template-columns:1fr 1fr}
+  .two.top{align-items:start}
+  .two.code-wide{grid-template-columns:1.32fr .68fr}
+  .stack{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .explain{font-size:18px;line-height:1.38;color:var(--ink-2);margin:-6px 0 14px;max-width:1050px}
+  .takeaway{margin-top:auto;border-left:4px solid var(--coral);padding:16px 0 6px 16px;font-size:23px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+  .outbox{background:#F1EEE6;border:1.5px solid var(--line);border-radius:10px;padding:12px 16px;font-family:var(--mono);font-size:14px;line-height:1.5;white-space:pre-wrap;color:var(--ink-2)}
+  .filelabel{font:600 12px/1.3 var(--mono);color:var(--muted);letter-spacing:.04em;margin:0 0 6px}
+  table{border-collapse:collapse;width:100%;font-size:20px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  td code{font-size:.95em;background:var(--paper-2);padding:2px 7px;border-radius:5px}
+  table.small{font-size:17px}
+  table.small th,table.small td{padding:8px 12px}
+  .yes{color:var(--ok);font-weight:700}
+  .no{color:var(--bad);font-weight:700}
+  .panel{border:1.5px solid var(--line);border-radius:10px;padding:13px 16px;background:#fff}
+  .panel h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .panel.badp{border-color:#E3B7AA}
+  .panel.okp{border-color:#BFD4C6}
+  ul.tight{margin:0;padding-left:22px}
+  ul.tight li{font-size:18px;line-height:1.4;margin-bottom:8px}
+  .sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .sum li{font-size:23px;font-weight:650;letter-spacing:-.01em;padding-left:30px;position:relative;line-height:1.28}
+  .sum li::before{content:"";position:absolute;left:0;top:.55em;width:14px;height:3px;background:var(--coral)}
+  #bar{position:fixed;left:0;bottom:0;height:3px;background:var(--coral);width:0;transition:width .18s ease;z-index:20}
+  #count{position:absolute;right:20px;bottom:14px;font:600 12px/1 var(--mono);color:#8A93A3;letter-spacing:.04em;z-index:6}
+  #notes{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:#0E1218;color:#D7DCE4;padding:16px 22px 26px;font:15px/1.55 var(--sans);display:none;z-index:30;border-top:2px solid var(--coral)}
+  #notes.show{display:block}
+  #notes h4{margin:0 0 6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral)}
+  .notes{display:none}
+  @media print{
+    html,body{overflow:visible;background:#fff}
+    #viewport{position:static;display:block}
+    #stage{width:auto;height:auto;transform:none!important;box-shadow:none;border-radius:0}
+    .slide{display:flex!important;position:relative;inset:auto;width:1280px;height:720px;page-break-after:always}
+    #bar,#notes{display:none!important}
+    @page{size:1280px 720px;margin:0}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+  <section class="slide dark cover active">
+    <p class="kicker">OOPJ · Vježbe 10</p>
+    <h1 style="font-size:66px">Interfejsi, nasljeđivanje,<br>operatori, lambde,<br>delegati i mape</h1>
+    <div class="squares"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Plan</p>
+    <h2>Pojmovi i pitanja na koja odgovaraju</h2>
+    <table class="small">
+      <tr><th>Pojam</th><th>Pitanje na koje odgovara</th></tr>
+      <tr><td><strong>Interfejs</strong></td><td>Šta neka klasa mora da zna da radi?</td></tr>
+      <tr><td><strong>Nasljeđivanje</strong></td><td>Šta je zajedničko dvjema klasama?</td></tr>
+      <tr><td><strong>Operator</strong></td><td>Kako da <code>+</code> i <code>==</code> rade za moj tip?</td></tr>
+      <tr><td><strong>Lambda</strong></td><td>Kako da pošaljem kratko ponašanje bez imena?</td></tr>
+      <tr><td><strong>Delegat</strong></td><td>Koji tip opisuje metodu koju prosljeđujem?</td></tr>
+      <tr><td><strong>Mapa</strong></td><td>Kako da nađem vrijednost po ključu bez petlje?</td></tr>
+    </table>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Sintaksa</p>
+    <h2>Zapisi u kodu</h2>
+    <p class="explain">Zapisi u tabeli su C# sintaksa koja se pojavljuje u primjerima.</p>
+    <table class="small">
+      <tr><th>Zapis</th><th>Šta znači</th></tr>
+      <tr><td><code>=&gt;</code></td><td>tijelo metode je jedan izraz; isti znak koristi i lambda</td></tr>
+      <tr><td><code>$"... {x} ..."</code></td><td>ubacuje vrijednost promjenljive u tekst</td></tr>
+      <tr><td><code>List&lt;string&gt;</code></td><td>lista čiji su elementi tipa string; uglaste zagrade označavaju tip elemenata liste</td></tr>
+      <tr><td><code>{ get; }</code></td><td>svojstvo se čita spolja, a postavlja samo u konstruktoru</td></tr>
+      <tr><td><code>out var v</code></td><td><code>TryGetValue</code> vraća true/false, a vrijednost upisuje u v</td></tr>
+      <tr><td><code>?.</code> i <code>?</code></td><td>vrijednost smije biti null; <code>?.</code> preskače poziv ako je null</td></tr>
+      <tr><td>bez <code>class Program</code></td><td>naredbe idu na vrh fajla, prije tipova; nema <code>Main</code></td></tr>
+    </table>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Problem</p>
+    <h2>Main sa konkretnim klasama plaćanja</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">01-BezInterfejsa/Program.cs</p>
+        <pre>class CardPayment
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"Kartica: {amount} EUR");
+}
+class CashPayment
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"Gotovina: {amount} EUR");
+}
+class Program
+{
+    static void Main()
+    {
+        new CardPayment().Pay(50);
+        new CashPayment().Pay(20);
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Šta Main zna?</strong> Za svaki način plaćanja zna ime klase, konstruktor i metodu. Novi način plaćanja traži novu klasu i novu liniju u <code>Main</code>.</p>
+        <p class="small"><strong>Zašto je to problem?</strong> Kod koji poziva plaćanje mora znati sve klase. Test bez prave kartice traži novo grananje ili novu metodu, a svaka promjena dira isto mjesto.</p>
+        <p class="small"><strong>Posljedica:</strong> greška u novom načinu plaćanja je greška u dijelu koda koji svi koriste.</p>
+      </div>
+    </div>
+    <div class="takeaway">Svaki novi način plaćanja mijenja Main.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Definicija</p>
+    <h2>Interfejs kao ugovor</h2>
+    <p class="explain">Interfejs je tip koji opisuje šta klasa može da radi, bez tijela metoda. Kao ugovor o poslu: piše koje poslove primaš, ne piše kako ih obavljaš. Klasa koja prihvati ugovor mora implementirati svaku njegovu metodu.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02-Interfejsi/Program.cs (izvod 1/2)</p>
+        <pre>// Program.cs
+interface IPayment
+{
+    void Pay(decimal amount);
+}
+
+class CardPayment : IPayment
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"Kartica: {amount} EUR");
+}
+class CashPayment : IPayment
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"Gotovina: {amount} EUR");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Nije klasa.</strong> <code>new IPayment()</code> se ne kompajlira jer interfejs nema tijela metoda.</p>
+        <p class="small"><strong>Dvotačka znači "implementira".</strong> <code>class CardPayment : IPayment</code> čita se: CardPayment prihvata ugovor IPayment.</p>
+        <p class="small"><strong>Više ugovora odjednom.</strong> Klasa može implementirati više interfejsa, a naslijediti samo jednu baznu klasu. Zato interfejs ne nosi zajednički kod.</p>
+        <p class="small"><strong>Konvencija:</strong> ime interfejsa počinje slovom I, da se na prvi pogled vidi šta je.</p>
+      </div>
+    </div>
+    <div class="takeaway" style="font-size:20px">Klasa koja implementira interfejs mora imati sve njegove metode (osim metoda sa default implementacijom).</div>
+    
+  </section>
+
+  
+  <section class="slide">
+    <p class="kicker">Interfejsi · Kod</p>
+    <h2>Checkout nad interfejsom IPayment</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02-Interfejsi/Program.cs (izvod 2/2)</p>
+        <pre>class FakePayment : IPayment
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"TEST: {amount} EUR");
+}
+class Program
+{
+    static void Main()
+    {
+        Checkout(new CardPayment(), 50);
+        Checkout(new CashPayment(), 20);
+        Checkout(new FakePayment(), 5);
+    }
+    static void Checkout(IPayment payment, decimal amount)
+        =&gt; payment.Pay(amount);
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Kartica: 50 EUR
+Gotovina: 20 EUR
+TEST: 5 EUR</div>
+        <p class="small"><strong>Šta se upravo desilo?</strong> <code>Checkout</code> je metoda sa parametrom tipa <code>IPayment</code>. Ne specificira nijednu konkretnu klasu; možemo proslijediti bilo koju klasu koja implementira <code>IPayment</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Nova klasa plaćanja ne dira Checkout.</div>
+    
+  </section>
+
+<section class="slide">
+    <p class="kicker">Interfejsi · Tipovi</p>
+    <h2>Deklarisani i stvarni tip</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">02a-Tipovi/Payment.cs</p>
+        <pre>interface IPayment
+{
+    void Pay(decimal amount);
+}
+
+class CardPayment : IPayment
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"Kartica: {amount} EUR");
+    public void PrintSlip()
+        =&gt; Console.WriteLine("Slip odstampan");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs (izvod 1/2)</p>
+        <pre>IPayment payment = new CardPayment();
+payment.Pay(50);
+
+// payment.PrintSlip(); // compile error</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Kartica: 50 EUR</div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:6px"><strong>Dva tipa.</strong> Promjenljiva je tipa <code>IPayment</code>, a objekat je <code>CardPayment</code>. Kroz interfejs su dostupne samo metode koje interfejs deklariše. <code>PrintSlip</code> postoji na objektu, ali ne kroz ovu referencu.</p>
+    <div class="takeaway">Deklarisani tip odlučuje koje su metode dostupne.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Biblioteka</p>
+    <h2>Interfejs u biblioteci</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02a-Tipovi/Program.cs (izvod 2/2)</p>
+        <pre>IList&lt;string&gt; names = new List&lt;string&gt; { "Amar", "Sara" };
+Console.WriteLine(names.Count);</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Isti obrazac.</strong> <code>IList&lt;string&gt;</code> je deklarisani tip, <code>List&lt;string&gt;</code> je stvarni objekat. Kroz <code>IList</code> su dostupne metode interfejsa, a <code>List</code> ih implementira.</p>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">2</div>
+      </div>
+    </div>
+    <div class="takeaway">Deklarisani tip može biti interfejs, objekat klasa.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Više ugovora</p>
+    <h2>Jedan objekat, više interfejsa</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">02b-ViseInterfejsa/Payment.cs</p>
+        <pre>interface IPayment
+{
+    void Pay(decimal amount);
+}
+interface IRefundable
+{
+    void Refund(decimal amount);
+}
+class CardPayment : IPayment, IRefundable
+{
+    public void Pay(decimal amount)
+        =&gt; Console.WriteLine($"Placeno: {amount} EUR");
+    public void Refund(decimal amount)
+        =&gt; Console.WriteLine($"Vraceno: {amount} EUR");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs</p>
+        <pre>CardPayment card = new CardPayment();
+IPayment a = card;
+IRefundable b = card;
+
+a.Pay(50);
+b.Refund(20);
+Console.WriteLine(ReferenceEquals(a, b));</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Placeno: 50 EUR
+Vraceno: 20 EUR
+True</div>
+        <p class="small"><strong>Više interfejsa.</strong> Interfejs može naslijediti više interfejsa: <code>interface IBoth : IPayment, IRefundable { }</code>. Klasa koja implementira <code>IBoth</code> mora imati obje metode.</p>
+      </div>
+    </div>
+    <div class="takeaway">Jedan objekat može ispunjavati više ugovora.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · DI</p>
+    <h2>CheckoutService prima interfejs</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02c-DI/Program.cs (izvod)</p>
+        <pre>class CheckoutService
+{
+    private readonly IPayment payment;
+    public CheckoutService(IPayment payment)
+        =&gt; this.payment = payment;
+    public void Checkout(decimal amount)
+        =&gt; payment.Pay(amount);
+}
+class Program
+{
+    static void Main()
+    {
+        var card = new CheckoutService(new CardPayment());
+        card.Checkout(50);
+        var cash = new CheckoutService(new CashPayment());
+        cash.Checkout(20);
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Izbor je u Main.</strong> <code>CheckoutService</code> ne pravi <code>new CardPayment()</code>; dobija ga kroz konstruktor.</p>
+        <p class="small"><strong>Servis zavisi od ugovora.</strong> Unutrašnjost servisa se ne mijenja kada se promijeni način plaćanja.</p>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Kartica: 50 EUR
+Gotovina: 20 EUR</div>
+      </div>
+    </div>
+    <div class="takeaway">Servis zavisi od ugovora; izbor je u Main.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Svojstva</p>
+    <h2>Svojstvo u interfejsu</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">02d-Properties/Program.cs (izvod)</p>
+        <pre>interface IProduct
+{
+    string Name { get; set; }
+    decimal Price { get; set; }
+    string Describe();
+}
+class Book : IProduct
+{
+    public string Name { get; set; } = "";
+    public decimal Price { get; set; }
+    public string Describe()
+        =&gt; $"{Name} ({Price} EUR)";
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs (izvod)</p>
+        <pre>IProduct p = new Book
+{
+    Name = "Clean Code",
+    Price = 30
+};
+Console.WriteLine(p.Describe());
+
+p.Price = 25;
+Console.WriteLine(p.Describe());</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Clean Code (30 EUR)
+Clean Code (25 EUR)</div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:6px"><strong>Zahtjev, ne polje.</strong> Interfejs traži getter i setter. Klasa mora napisati implementaciju; interfejs ne kreira automatsko polje.</p>
+    <div class="takeaway">Svojstvo u interfejsu je zahtjev, ne polje.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Default</p>
+    <h2>Default implementacija</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02e-Default/Program.cs (izvod)</p>
+        <pre>interface IProduct
+{
+    void Describe()
+        =&gt; Console.WriteLine("Product");
+}
+class Book : IProduct { }
+class Program
+{
+    static void Main()
+    {
+        IProduct a = new Book();
+        a.Describe();
+        var b = new Book();
+        ((IProduct)b).Describe();
+        // Book c = new Book();
+        // c.Describe(); // compile error
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Kroz interfejs radi.</strong> <code>a.Describe()</code> poziva default metodu iz interfejsa.</p>
+        <p class="small"><strong>Kroz klasu ne.</strong> Default metoda pripada interfejsu, ne klasi <code>Book</code>. <code>var b = new Book()</code> ima tip <code>Book</code>, pa <code>b.Describe()</code> ne prolazi; <code>IProduct b = new Book()</code> prolazi. Klasa ga ne mora overrideati.</p>
+        <p class="small"><strong>Java:</strong> default metoda se nasljeđuje u klasu, pa radi i preko klase. U C# nije član klase.</p>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Product
+Product</div>
+      </div>
+    </div>
+    <div class="takeaway">Default metoda se poziva kroz interfejs, ne kroz klasu.</div>
+    
+  </section>
+
+
+
+  <section class="slide">
+    <p class="kicker">Interfejsi · Zašto</p>
+    <h2>Mjesta primjene interfejsa</h2>
+    <table class="small">
+      <tr><th>Situacija</th><th>Bez interfejsa</th><th>Sa interfejsom</th></tr>
+      <tr><td>Novi način plaćanja</td><td>nova linija u Main-u</td><td>nova klasa, Main netaknut</td></tr>
+      <tr><td>Test bez prave kartice</td><td>lažna klasa i lažna metoda</td><td><code>FakePayment</code>, ista vrata</td></tr>
+      <tr><td>Zamjena dobavljača plaćanja</td><td>mijenjaš poziv na više mjesta</td><td>mijenjaš jednu klasu</td></tr>
+    </table>
+    <div class="two top" style="margin-top:8px">
+      <p class="small"><strong>Framework.</strong> Interfejs, a implementacija se bira pri pokretanju. Primjer: provjera pristupa (<code>IPasswordCheck</code>) može biti lozinka, OAuth ili test; servis zavisi od interfejsa, ne od konkretne klase.</p>
+      <p class="small"><strong>Java:</strong> <code>interface PaymentGateway</code>, klasa piše <code>implements</code>. <code>List&lt;String&gt; lista = new ArrayList&lt;&gt;()</code> je isti obrazac: promjenljiva je interfejs, objekat je klasa.</p>
+    </div>
+    <div class="takeaway">Promjena implementacije ne mijenja kod koji koristi interfejs.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Problem</p>
+    <h2>Duplirani kod u klasama Book i Laptop</h2>
+    <p class="explain">Book i Laptop imaju isto ime, istu cijenu i isti način ispisa. Ako se format cijene promijeni, mijenjaš ga na više mjesta. Ako se jedno mjesto ne promijeni, podaci se razilaze.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">stanje prije nasljeđivanja (skraćeno)</p>
+        <pre>class Book
+{
+    public string Name { get; set; }
+    public decimal Price { get; set; }
+    public string Describe()
+        =&gt; $"{Name} ({Price} EUR) - autor: ...";
+}
+class Laptop
+{
+    public string Name { get; set; }
+    public decimal Price { get; set; }
+    public string Describe()
+        =&gt; $"{Name} ({Price} EUR) - ... GB RAM";
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Posljedica duplikata.</strong> Dva primjerka istog pravila znače dva mjesta za grešku. Promjena formata, dodatno polje, provjera cijene, sve se piše dvaput.</p>
+        <p class="small"><strong>Rast duplikata.</strong> Treći tip proizvoda kopira isti blok treći put. Peti put neko zaboravi jednu liniju i razlika se više ne vidi.</p>
+        <p class="small"><strong>Rješenje:</strong> zajednički dio ide u jednu baznu klasu, a svaki tip dodaje samo svoje.</p>
+      </div>
+    </div>
+    <div class="takeaway">Zajednički kod ide na jedno mjesto.</div>
+    
+  </section>
+
+  
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Korak 1</p>
+    <h2>Obično nasljeđivanje</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">03a-Osnove/Product.cs</p>
+        <pre>class Product
+{
+    public void Describe()
+        =&gt; Console.WriteLine("Product");
+}
+
+class Book : Product { }</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs</p>
+        <pre>var products = new List&lt;Product&gt;
+{
+    new Product(),
+    new Book(),
+    new Book()
+};
+
+foreach (Product p in products)
+    p.Describe();</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Product
+Product
+Product</div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:6px">Klasa <code>Book</code> nema svoju metodu; koristi baznu. Lista je tipa <code>Product</code>, pa poziv ide na <code>Product.Describe</code>.</p>
+    <div class="takeaway">Bez promjene metode, lista poziva baznu verziju.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Korak 2</p>
+    <h2>new sakriva metodu</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">03b-New/Product.cs</p>
+        <pre>class Product
+{
+    public void Describe()
+        =&gt; Console.WriteLine("Product");
+}
+
+class Book : Product
+{
+    public new void Describe()
+        =&gt; Console.WriteLine("Book");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs</p>
+        <pre>var products = new List&lt;Product&gt;
+{
+    new Product(),
+    new Book(),
+    new Book()
+};
+
+foreach (Product p in products)
+    p.Describe();</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Product
+Product
+Product</div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:6px"><code>new</code> kaže: ovo je nova metoda koja sakriva baznu. Kroz promjenljivu tipa <code>Product</code> i dalje se poziva <code>Product.Describe</code>.</p>
+    <div class="takeaway">new sakriva metodu samo kroz tip Book.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Korak 3</p>
+    <h2>virtual i override zamjenjuju</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">03c-VirtualOverride/Product.cs</p>
+        <pre>class Product
+{
+    public virtual void Describe()
+        =&gt; Console.WriteLine("Product");
+}
+
+class Book : Product
+{
+    public override void Describe()
+        =&gt; Console.WriteLine("Book");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs</p>
+        <pre>var products = new List&lt;Product&gt;
+{
+    new Product(),
+    new Book(),
+    new Book()
+};
+
+foreach (Product p in products)
+    p.Describe();</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">Product
+Book
+Book</div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:6px"><code>virtual</code> daje dozvolu; <code>override</code> mijenja metodu. Kroz promjenljivu tipa <code>Product</code> poziva se metoda stvarnog objekta: za <code>Book</code> se izvršava <code>Book.Describe</code>.</p>
+    <div class="takeaway">virtual i override daju metodu stvarnog objekta.</div>
+    
+  </section>
+
+<section class="slide">
+    <p class="kicker">Nasljeđivanje · Definicija</p>
+    <h2>Nasljeđivanje i odnos "jeste"</h2>
+    <p class="explain">Bazna klasa drži zajednički dio. Izvedena klasa ga nasljeđuje, dodaje vlastita polja i metode te može promijeniti ponašanje. Knjiga jeste proizvod, laptop jeste proizvod. Zato Book i Laptop mogu naslijediti Product.</p>
+    <table class="small">
+      <tr><th>Pojam</th><th>Šta znači u kodu</th></tr>
+      <tr><td><strong>Bazna klasa</strong></td><td><code>Product</code>, drži zajednička polja i metode</td></tr>
+      <tr><td><strong>Izvedena klasa</strong></td><td><code>class Book : Product</code>, nasljeđuje i dodaje</td></tr>
+      <tr><td><strong>Bazni konstruktor</strong></td><td><code>: base(name, price)</code> prvo puni zajednički dio</td></tr>
+      <tr><td><strong>virtual</strong></td><td>bazna metoda dozvoljava da je izvedena promijeni</td></tr>
+      <tr><td><strong>override</strong></td><td>izvedena metoda mijenja baznu verziju</td></tr>
+      <tr><td><strong>base</strong></td><td>poziv bazne verzije iz izvedene metode</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px"><strong>Granica:</strong> ako odnos nije "jeste", ne koristi nasljeđivanje. Laptop ima procesor kao polje. Procesor nije bazna klasa za Laptop.</p>
+    <div class="takeaway">Nasljeđivanje se koristi samo kada izvedena klasa jeste vrsta bazne klase.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Kod</p>
+    <h2>Bazna klasa Product</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">03-Nasljedjivanje/Program.cs (izvod 1/3)</p>
+        <pre>class Product
+{
+    public string Name { get; }
+    public decimal Price { get; }
+    public Product(string name, decimal price)
+    {
+        Name = name;
+        Price = price;
+    }
+    public virtual string Describe()
+        =&gt; $"{Name} ({Price} EUR)";
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Šta Product drži?</strong> Ime, cijenu i opis. To je dio koji svi proizvodi imaju, bez obzira na tip.</p>
+        <p class="small"><strong>Konstruktor</strong> prima dvije vrijednosti i puni polja. Izvedena klasa ne prepisuje konstruktor; poziva ga kroz <code>: base(...)</code>.</p>
+        <p class="small"><strong>Uloga virtual.</strong> <code>virtual</code> označava metodu koju izvedena klasa može promijeniti. Bez te riječi <code>override</code> se ne kompajlira.</p>
+      </div>
+    </div>
+    <div class="takeaway">Book i Laptop dobijaju <code>Name</code> i <code>Price</code> iz <code>Product</code>.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Kod</p>
+    <h2>Izvedena klasa Book</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">03-Nasljedjivanje/Program.cs (izvod 2/3)</p>
+        <pre>class Book : Product
+{
+    public string Author { get; }
+    public Book(string name, decimal price, string author)
+        : base(name, price)
+    {
+        Author = author;
+    }
+    public override string Describe()
+        =&gt; $"{base.Describe()} - autor: {Author}";
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Dvotačka i base.</strong> <code>: Product</code> znači da Book nasljeđuje Product; kod interfejsa isti znak znači implementira. <code>: base(name, price)</code> prvo puni zajednički dio, pa tek onda Author.</p>
+        <p class="small"><strong>override</strong> mijenja baznu metodu. Ime i potpis moraju biti isti kao u baznoj klasi.</p>
+        <p class="small"><strong>base.Describe()</strong> poziva baznu verziju. Format imena i cijene ostaje u baznoj klasi; Book dodaje samo autora.</p>
+      </div>
+    </div>
+    <div class="takeaway">Book dodaje polje <code>Author</code>; <code>Name</code> i <code>Price</code> ostaju u <code>Product</code>.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Kod</p>
+    <h2>Laptop i katalog</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">03-Nasljedjivanje/Program.cs (izvod 3/3, Laptop)</p>
+        <pre>class Laptop : Product
+{
+    public int RamGb { get; }
+    public Laptop(string name, decimal price, int ramGb)
+        : base(name, price)
+    {
+        RamGb = ramGb;
+    }
+    public override string Describe()
+        =&gt; $"{base.Describe()} - {RamGb} GB RAM";
+}</pre>
+      </div>
+      <div>
+        <p class="filelabel">Program.cs (izvod 3/3, Program)</p>
+        <pre>class Program
+{
+    static void Main()
+    {
+        var catalog = new List&lt;Product&gt;
+        {
+            new Book("Clean Code", 30, "Robert Martin"),
+            new Laptop("ThinkPad", 900, 16),
+            new Book("OOP u C#", 25, "Dzelihodzic")
+        };
+        foreach (Product p in catalog)
+            Console.WriteLine(p.Describe());
+    }
+}</pre>
+      </div>
+    </div>
+    <p class="small" style="margin-top:6px"><strong>Polimorfizam:</strong> promjenljiva tipa <code>Product</code> drži i <code>Book</code> i <code>Laptop</code>, a poziv <code>Describe</code> ide stvarnom objektu.</p>
+    <div class="takeaway"><code>List&lt;Product&gt;</code> može sadržavati <code>Book</code> i <code>Laptop</code>.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Nasljeđivanje · Rezultat</p>
+    <h2>Ispis petlje nad listom Product</h2>
+    <div class="two top">
+      <div class="stack">
+        <p class="filelabel">Ispis programa 03-Nasljedjivanje</p>
+        <div class="outbox">Clean Code (30 EUR) - autor: Robert Martin
+ThinkPad (900 EUR) - 16 GB RAM
+OOP u C# (25 EUR) - autor: Dzelihodzic</div>
+        <p class="small"><strong>Prva i treća linija</strong> dolaze iz Book.Describe, koja uzima base opis i dodaje autora. <strong>Druga linija</strong> dolazi iz Laptop.Describe, koja dodaje RAM.</p>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Šta bi bilo bez nasljeđivanja?</strong> Tri grane: ako je <code>Book</code>, ispiši jedan format; ako je <code>Laptop</code>, drugi. Svaki novi tip dodaje granu u svaki loop koji ispisuje proizvode.</p>
+        <p class="small"><strong>Šta smo dobili?</strong> Jedan loop koji ne zna koje tipove ima. Zna samo da svaki proizvod ima Describe.</p>
+        <p class="small"><strong>Java veza:</strong> <code>class Book extends Product</code>, <code>super.describe()</code>, <code>@Override</code>. U Javi su metode virtualne po defaultu; u C# moraš napisati <code>virtual</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Novi tip proizvoda ne dira postojeći loop.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Interfejs ili nasljeđivanje</p>
+    <h2>Izbor između interfejsa i bazne klase</h2>
+    <table class="small">
+      <tr><th>Pitanje</th><th>Interfejs</th><th>Bazna klasa</th></tr>
+      <tr><td>Šta se dijeli?</td><td>ugovor, skup metoda</td><td>kod, polja i metode</td></tr>
+      <tr><td>Koliko ih klasa može imati?</td><td>više</td><td>najviše jednu</td></tr>
+      <tr><td>Kakav odnos opisuje?</td><td>"može da radi"</td><td>"jeste"</td></tr>
+      <tr><td>C# sintaksa</td><td><code>class X : IX</code></td><td><code>class X : Base</code></td></tr>
+      <tr><td>Java sintaksa</td><td><code>implements IX</code></td><td><code>extends Base</code></td></tr>
+    </table>
+    <p class="small" style="margin-top:12px"><strong>Praktično pravilo:</strong> ako dvije klase dijele kod, traži baznu klasu. Ako samo moraju da ispune isti ugovor, koristi interfejs. Često oboje: bazna klasa implementira interfejs, a izvedene klase dobiju i kod i ugovor.</p>
+    <div class="takeaway">Klasa može naslijediti jednu baznu klasu, ali implementirati više interfejsa.</div>
+    
+  </section>
+
+  <section class="slide" style="padding-top:54px">
+    <p class="kicker">Operatori · Problem</p>
+    <h2>Jednakost dva objekta Money</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">04-OperatoriBez/Program.cs</p>
+        <pre>class Money
+{
+    public decimal Amount { get; }
+    public string Currency { get; }
+    public Money(decimal amount, string currency)
+    {
+        Amount = amount;
+        Currency = currency;
+    }
+}
+class Program
+{
+    static void Main()
+    {
+        var a = new Money(10, "EUR");
+        var b = new Money(10, "EUR");
+        Console.WriteLine(a == b);              // False
+        Console.WriteLine(a.Amount + b.Amount); // 20
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">False
+20</div>
+        <p class="small"><strong>Zašto False?</strong> Dvije promjenljive pokazuju na dva različita objekta u memoriji; promjenljiva ne drži objekat, nego referencu na njega. <code>==</code> poredi reference, ne sadržaj.</p>
+        <p class="small"><strong>Šta to kvari?</strong> Pretraga u listi, <code>Contains</code>, ključ u rječniku, provjera da li je ukupna cijena tačna. Sve to traži jednakost vrijednosti.</p>
+      </div>
+    </div>
+    <div class="takeaway">Bez preopterećenog <code>==</code>, dva objekta <code>Money</code> se porede po referenci.</div>
+    
+  </section>
+
+  
+  <section class="slide">
+    <p class="kicker">Operatori · Static metoda</p>
+    <h2>Operator je statička metoda</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">05a-AddMetoda/Money.cs</p>
+        <pre>class Money
+{
+    public decimal Amount { get; }
+    public string Currency { get; }
+    public Money(decimal amount, string currency)
+    {
+        Amount = amount;
+        Currency = currency;
+    }
+    public static Money Add(Money a, Money b)
+        =&gt; new Money(a.Amount + b.Amount, a.Currency); // novi iznos, ista valuta
+    public override string ToString()
+        =&gt; $"{Amount} {Currency}";
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs</p>
+        <pre>var a = new Money(10, "EUR");
+var b = new Money(20, "EUR");
+Console.WriteLine(Money.Add(a, b));</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">30 EUR</div>
+        <p class="small"><strong>static.</strong> Metoda nema <code>this</code>; zato prima oba objekta kroz parametre. <code>public</code> znači da je dostupna izvan klase.</p>
+        <p class="small"><strong>Currency.</strong> Oznaka valute, npr. <code>EUR</code>. Rezultat zadržava valutu prvog operanda.</p>
+        <p class="small">Na sljedećem slajdu isti posao piše se kao <code>a + b</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">static metoda nema this; zato prima oba objekta.</div>
+    
+  </section>
+
+<section class="slide">
+    <p class="kicker">Operatori · Definicija</p>
+    <h2>Preopterećenje operatora</h2>
+    <p class="explain">Preopterećenje operatora znači da za svoj tip definišeš šta <code>+</code>, <code>*</code>, <code>==</code> i slični znakovi znače. Operator je static metoda koja se poziva znakom umjesto imena.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">05-Operatori/Program.cs (izvod)</p>
+        <pre>public static Money operator +(Money a, Money b)
+    =&gt; new Money(a.Amount + b.Amount, a.Currency);
+
+public static Money operator *(Money a, int factor)
+    =&gt; new Money(a.Amount * factor, a.Currency);</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Pravilo 1:</strong> bar jedan operand mora biti tvoj tip. Ne možeš promijeniti kako se sabiraju dva <code>int</code>.</p>
+        <p class="small"><strong>Pravilo 2:</strong> ako definišeš <code>==</code>, moraš definisati i <code>!=</code>. Kompajler odbija <code>==</code> bez <code>!=</code>.</p>
+        <p class="small"><strong>Money.</strong> Klasa je na prethodnom slajdu; <code>Currency</code> je valuta, npr. <code>EUR</code>.</p>
+        <p class="small"><strong>Pravilo 3:</strong> kada <code>==</code> poredi vrijednosti, preoptereti i <code>Equals</code> i <code>GetHashCode</code> (<code>GetHashCode</code> je broj po kojem rječnik nalazi ključ). Inače liste i rječnici i dalje koriste staru jednakost.</p>
+        <p class="small"><strong>Pravilo 4:</strong> ne mijenjaj očekivano značenje. <code>+</code> sabira, ne šalje poruku. Operator treba da ima značenje koje čitalac očekuje, bez sporednih efekata.</p>
+      </div>
+    </div>
+    <div class="takeaway">Operator je static metoda s posebnim zapisom poziva.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Operatori · Kod</p>
+    <h2>Operatori + i * za Money</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">05-Operatori/Program.cs (izvod 1/2)</p>
+        <pre>class Money
+{
+    public decimal Amount { get; }
+    public string Currency { get; }
+    public Money(decimal amount, string currency)
+    {
+        Amount = amount;
+        Currency = currency;
+    }
+    public static Money operator +(Money a, Money b)
+        =&gt; new Money(a.Amount + b.Amount, a.Currency);
+    public static Money operator *(Money a, int factor)
+        =&gt; new Money(a.Amount * factor, a.Currency);
+    public override string ToString()
+        =&gt; $"{Amount} {Currency}";
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs (izvod)</p>
+        <pre>var a = new Money(10, "EUR");
+var b = new Money(20, "EUR");
+Console.WriteLine(a + b);
+Console.WriteLine((a + b) * 2);</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">30 EUR
+60 EUR</div>
+        <p class="small">Operator vraća novi objekat. <code>a + b</code> ne mijenja ni <code>a</code> ni <code>b</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Operator <code>+</code> vraća novi objekat <code>Money</code>, a operandi ostaju nepromijenjeni.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Operatori · Kod</p>
+    <h2>Operatori jednakosti: ==, !=, Equals i GetHashCode</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">05-Operatori/Program.cs (izvod 2/2)</p>
+        <pre>public static bool operator ==(Money a, Money b)
+    =&gt; a.Amount == b.Amount &amp;&amp; a.Currency == b.Currency;
+public static bool operator !=(Money a, Money b)
+    =&gt; !(a == b);
+// obj is Money other: provjeri tip i uvedi promjenljivu
+public override bool Equals(object? obj)
+    =&gt; obj is Money other &amp;&amp; this == other;
+public override int GetHashCode()
+    =&gt; HashCode.Combine(Amount, Currency);</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs (izvod)</p>
+        <pre>var a = new Money(10, "EUR");
+Console.WriteLine(a == new Money(10, "EUR"));</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">True</div>
+        <p class="small"><strong>Zašto GetHashCode?</strong> Lista i rječnik ne pozivaju <code>==</code>. Ključ traže preko broja koji vraća <code>GetHashCode</code>, pa preko <code>Equals</code>. Dva jednaka objekta moraju dati isti broj, zato se mijenjaju zajedno.</p>
+      </div>
+    </div>
+    <div class="takeaway">Ako mijenjaš ==, mijenjaj i !=, Equals i GetHashCode.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Operatori · Kada</p>
+    <h2>Kriteriji za preopterećenje operatora</h2>
+    <table class="small">
+      <tr><th>Koristi</th><th>Ne koristi</th></tr>
+      <tr><td>vrijednosni tipovi: <code>Vector2</code>, <code>TimeSpan</code>, razlomak; <code>Money</code> je ovdje class, pa njegov <code>==</code> pišeš ručno</td><td>entiteti sa identitetom: korisnik, narudžba, nalog</td></tr>
+      <tr><td>formula ostaje čitljiva: <code>ukupno + pdv</code></td><td>skrivene posljedice: <code>+</code> koji šalje email ili upisuje u bazu</td></tr>
+      <tr><td><code>==</code> znači ista vrijednost</td><td><code>==</code> znači "isti objekat" ili "približno isto"</td></tr>
+      <tr><td>tip se ponaša kao broj</td><td>tip ima mnogo stanja i pravila</td></tr>
+    </table>
+    <p class="small" style="margin-top:12px"><strong>Java:</strong> nema preopterećenje operatora. U Javi se za novac koristi <code>BigDecimal.add</code>, a <code>String +</code> je ugrađen u jezik. C++, Python i C# podržavaju preopterećenje operatora. Java ga nema.</p>
+    <div class="takeaway">Tip sa identitetom nema operator <code>+</code>; njegove operacije su metode.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambde · Obična metoda</p>
+    <h2>Imenovana metoda i lambda</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">06a-ObicnaMetoda/Program.cs</p>
+        <pre>int DoubleNumber(int x)
+{
+    return x * 2;
+}
+Console.WriteLine(DoubleNumber(5));
+Func&lt;int, int&gt; block = (int x) =&gt;
+{
+    return x * 2;
+};
+Console.WriteLine(block(5));
+Func&lt;int, int&gt; shortForm = x =&gt; x * 2;
+Console.WriteLine(shortForm(5));</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Ista metoda, tri zapisa.</strong> Prvo imenovana metoda; zatim lambda sa tipom, blokom i <code>return</code>; na kraju skraćeni zapis.</p>
+        <p class="small"><strong>x je parametar.</strong> U lambdi <code>x</code> nije postojeća varijabla; to je deklaracija parametra, kao <code>int x</code> u metodi.</p>
+        <p class="small"><strong>Tip.</strong> <code>Func&lt;int, int&gt;</code> znači: prima <code>int</code>, vraća <code>int</code>.</p>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">10
+10
+10</div>
+      </div>
+    </div>
+    <div class="takeaway">Lambda je metoda bez imena.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambde · Calculate</p>
+    <h2>Metoda prima ponašanje</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">06-Lambde/Program.cs (izvod 1/2)</p>
+        <pre>void Calculate(Func&lt;int, int&gt; operation)
+{
+    Console.WriteLine(operation(5));
+}
+Calculate((int x) =&gt;
+{
+    int result = x * 2;
+    return result;
+});
+Calculate(x =&gt; x * 2);
+void Calcson(int number, Func&lt;int, int&gt; operation)
+{
+    Console.WriteLine(operation(number));
+}
+Calcson(6, x =&gt; x * 2);</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Redoslijed.</strong> <code>Calculate(x =&gt; x * 2)</code> prosljeđuje funkciju. Parametar <code>operation</code> je prima. <code>operation(5)</code> je poziva; tada <code>x</code> dobija 5 i rezultat je 10.</p>
+        <p class="small"><strong>Podatak i ponašanje.</strong> U <code>Calcson</code> je <code>number</code> podatak, a <code>operation</code> ponašanje. <code>x</code> dobija vrijednost <code>number</code> tek pri pozivu.</p>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">10
+10
+12</div>
+      </div>
+    </div>
+    <div class="takeaway">Metoda prima ponašanje, ne samo podatak.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambde · Kolekcije</p>
+    <h2>Lambda u kolekcijama</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">06-Lambde/Program.cs (izvod 2/2)</p>
+        <pre>var numbers = new List&lt;int&gt; { 8, 2, 10, 3, 6 };
+var result = numbers.FindAll(x =&gt; x &gt; 3);
+Console.WriteLine(string.Join(", ", result));
+numbers.ForEach(x =&gt;
+{
+    Console.WriteLine(x);
+});
+numbers.Sort((a, b) =&gt;
+{
+    return b.CompareTo(a);
+});
+Console.WriteLine(string.Join(", ", numbers));</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Lambda je kriterij.</strong> <code>FindAll</code> prima uslov, <code>ForEach</code> prima operaciju, <code>Sort</code> prima poređenje. Bibliotečka metoda prolazi kroz listu i poziva lambdu.</p>
+        <p class="small"><strong>Nije petlja.</strong> Lambda ne prolazi kroz elemente; to radi metoda koja je prima.</p>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">8, 10, 6
+8
+2
+10
+3
+6
+10, 8, 6, 3, 2</div>
+      </div>
+    </div>
+    <div class="takeaway">Lambda je kriterij; metoda prolazi kroz listu.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Lambde · Java</p>
+    <h2>Lambda u Javi</h2>
+    <table class="small">
+      <tr><th>C#</th><th>Java</th></tr>
+      <tr><td><code>Func&lt;int,int&gt; op = x =&gt; x * 2;</code></td><td><code>Function&lt;Integer,Integer&gt; op = x -&gt; x * 2;</code></td></tr>
+      <tr><td><code>op(5)</code></td><td><code>op.apply(5)</code></td></tr>
+      <tr><td><code>List&lt;int&gt;.FindAll(x =&gt; x &gt; 3)</code></td><td><code>stream().filter(x -&gt; x &gt; 3).toList()</code></td></tr>
+      <tr><td><code>Sort((a, b) =&gt; ...)</code></td><td><code>sort(Comparator.comparing(...))</code></td></tr>
+    </table>
+    <p class="small" style="margin-top:12px">U Javi lambda ima tip funkcionalnog interfejsa, interfejsa sa tačno jednom apstraktnom metodom. U C# se lambda pretvara u delegat. Sama lambda nema ime tipa; tip dobije iz konteksta. U Javi poziv ide kroz metodu interfejsa (<code>apply</code>), u C# direktno kroz delegat.</p>
+    <div class="takeaway">Ista ideja: metoda se prosljeđuje kao vrijednost.</div>
+    
+  </section>
+
+<section class="slide">
+    <p class="kicker">Delegati · Definicije</p>
+    <h2>Delegat, funkcionalni interfejs, lambda</h2>
+    <table class="small">
+      <tr><th>Pojam</th><th>Šta je</th><th>Primjer</th></tr>
+      <tr><td><strong>Delegat</strong></td><td>tip koji čuva referencu na metodu sa kompatibilnim potpisom</td><td><code>Func&lt;int,int&gt;</code></td></tr>
+      <tr><td><strong>Funkcionalni interfejs</strong></td><td>interfejs sa tačno jednom apstraktnom metodom; lambda ga implementira (Java)</td><td><code>Function&lt;Integer,Integer&gt;</code></td></tr>
+      <tr><td><strong>Lambda</strong></td><td>zapis anonimne funkcije</td><td><code>x =&gt; x * 2</code></td></tr>
+    </table>
+    <p class="small" style="margin-top:12px">Delegat je tip. Lambda je vrijednost tog tipa. Funkcionalni interfejs je Java tip za istu ulogu: jedna metoda, koju lambda implementira. U C# se lambda pretvara u delegat; u Javi u funkcionalni interfejs.</p>
+    <div class="takeaway">Delegat je tip; lambda je vrijednost.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Delegati · Func</p>
+    <h2>Definicija Func delegata</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">stvarna deklaracija u .NET 10</p>
+        <pre>public delegate TResult Func&lt;in T, out TResult&gt;(T arg)
+    where T : allows ref struct
+    where TResult : allows ref struct;</pre>
+        <p class="filelabel" style="margin-top:10px">jednostavnije:</p>
+        <pre>public delegate TResult Func&lt;T, TResult&gt;(T arg);</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>T arg.</strong> <code>T</code> je tip parametra, <code>arg</code> je ime parametra. Isto kao <code>int x</code> u običnoj metodi.</p>
+        <p class="small"><strong>Func&lt;int, string&gt;</strong> prima <code>int</code>, vraća <code>string</code>. Zadnji tip je rezultat.</p>
+        <p class="small"><strong>Primjer</strong></p>
+        <pre>Func&lt;int, string&gt; describe = x =&gt; $"{x}";
+Console.WriteLine(describe(5));</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">5</div>
+        <p class="small"><code>in</code>, <code>out</code> i <code>where</code> su napredniji detalji; za sada ih preskačemo.</p>
+      </div>
+    </div>
+    <div class="takeaway">Func je tip: prima T, vraća TResult.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Delegati · Ugrađeni</p>
+    <h2>Func, Action, Predicate, Comparison</h2>
+    <div class="two top">
+      <div>
+        <table class="small">
+          <tr><th>Tip</th><th>Prima</th><th>Vraća</th><th>Java</th></tr>
+          <tr><td><code>Func&lt;T,R&gt;</code></td><td>T</td><td>R</td><td>Function</td></tr>
+          <tr><td><code>Action&lt;T&gt;</code></td><td>T</td><td>void</td><td>Consumer</td></tr>
+          <tr><td><code>Predicate&lt;T&gt;</code></td><td>T</td><td>bool</td><td>Predicate</td></tr>
+          <tr><td><code>Comparison&lt;T&gt;</code></td><td>T, T</td><td>int</td><td>Comparator</td></tr>
+        </table>
+        <p class="small" style="margin-top:10px"><code>Predicate&lt;int&gt;</code> i <code>Func&lt;int,bool&gt;</code> imaju isti potpis, ali su različiti tipovi.</p>
+      </div>
+      <div class="stack">
+        <pre>Func&lt;int, int&gt; f = x =&gt; x * 2;
+Action&lt;int&gt; a = x =&gt; Console.WriteLine(x);
+Predicate&lt;int&gt; p = x =&gt; x &gt; 5;
+Comparison&lt;int&gt; c = (x, y) =&gt; x.CompareTo(y);
+Console.WriteLine(f(5));
+a(5);
+Console.WriteLine(p(10));
+Console.WriteLine(c(5, 10));</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">10
+5
+True
+-1</div>
+      </div>
+    </div>
+    <div class="takeaway">Četiri ugrađena delegata pokrivaju većinu slučajeva.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Delegati · Vlastiti</p>
+    <h2>Vlastiti delegat NasDelegat</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">C#</p>
+        <pre>NasDelegat funkcija = x =&gt; x * 2;
+Console.WriteLine(funkcija(5));
+delegate int NasDelegat(int x);</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">10</div>
+      </div>
+      <div>
+        <p class="filelabel">Java</p>
+        <pre>@FunctionalInterface
+interface NasDelegat {
+    int calculate(int x);
+}
+NasDelegat funkcija = x -&gt; x * 2;
+funkcija.calculate(5);</pre>
+        <p class="small">U Javi interfejs imenuje metodu <code>calculate</code>; u C# se delegat poziva direktno. Isti potpis, drugi tip.</p>
+      </div>
+    </div>
+    <div class="takeaway">Vlastiti delegat je tip sa potpisom koji ti odrediš.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Delegati · Multicast</p>
+    <h2>Više metoda u jednom delegatu</h2>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">07a-Multicast/Program.cs (izvod)</p>
+        <pre>int Double(int x) =&gt; x * 2;
+int Triple(int x) =&gt; x * 3;
+Func&lt;int, int&gt; operation = Double;
+operation += Triple;
+Console.WriteLine(operation(5));</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">Program.cs (izvod)</p>
+        <pre>void Anim() =&gt; Console.WriteLine("Death animation");
+void Sound() =&gt; Console.WriteLine("Death sound");
+void Menu() =&gt; Console.WriteLine("Respawn menu");
+Action playerDeath = Anim;
+playerDeath += Sound;
+playerDeath += Menu;
+playerDeath();</pre>
+        <p class="small"><strong>Ispis</strong></p>
+        <div class="outbox">15
+Death animation
+Death sound
+Respawn menu</div>
+      </div>
+    </div>
+    <div class="takeaway">Multicast izvršava metode redom.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Delegati · Pravila</p>
+    <h2>Pravila multicast delegata</h2>
+    <table class="small">
+      <tr><th>Operacija</th><th>Značenje</th></tr>
+      <tr><td><code>+=</code></td><td>dodaje metodu na kraj liste</td></tr>
+      <tr><td><code>-=</code></td><td>uklanja metodu iz liste</td></tr>
+      <tr><td><code>=</code></td><td>zamjenjuje cijeli delegat jednom metodom</td></tr>
+      <tr><td>poziv</td><td>izvršava sve metode redom kojim su dodate</td></tr>
+    </table>
+    <p class="small" style="margin-top:12px"><strong>Nije pipeline.</strong> Rezultat jedne metode ne postaje ulaz druge. Ako delegat vraća vrijednost, vraća se rezultat zadnje metode; ostali se odbacuju. Zato se multicast najčešće koristi sa <code>Action</code> i događajima.</p>
+    <div class="takeaway">Redom, bez lanca rezultata.</div>
+    
+  </section>
+
+<section class="slide">
+    <p class="kicker">Mape · Problem</p>
+    <h2>Traženje u listi</h2>
+    <p class="explain">FindByCode prolazi kroz sve proizvode dok ne nađe šifru. Za tri proizvoda to je zanemarljivo. Za deset hiljada proizvoda je to do deset hiljada poređenja pri svakom pozivu. Ako šifra nije jedinstvena, vraća se prvi pogodak.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">09-Zadatak/Program.cs (izvod prije)</p>
+        <pre>// Product ima Code, npr. "L-1"
+static Product? FindByCode(List&lt;Product&gt; items, string code)
+{
+    foreach (var p in items)
+        if (p.Code == code)
+            return p;
+    return null;
+}
+
+// poziv
+var product = FindByCode(catalog, "L-1");</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Šta je stvarna cijena?</strong> Svaki poziv ponavlja isti posao. Ako se lista ne mijenja, mogli smo je pripremiti jednom.</p>
+        <p class="small"><strong>Šta ako šifra nije jedinstvena?</strong> Funkcija vraća prvi pogodak i ostatak liste se ne vidi. Nema provjere da li ih je više.</p>
+        <p class="small"><strong>Ideja:</strong> napravi strukturu koja čuva par šifra, proizvod i traži po šifri bez petlje.</p>
+      </div>
+    </div>
+    <div class="takeaway">Traženje po ključu ne prolazi kroz sve elemente.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Mape · Definicija</p>
+    <h2>Dictionary&lt;TKey, TValue&gt;</h2>
+    <p class="explain"><code>Dictionary&lt;TKey, TValue&gt;</code> čuva parove ključ i vrijednost. Ključ je jedinstven, a vrijednost se po njemu nalazi bez prolaska kroz sve elemente. Kao indeks na kraju knjige: pojam te vodi na stranicu, ne listajući cijelu knjigu.</p>
+    <table class="small">
+      <tr><th>Zapis</th><th>Šta radi</th></tr>
+      <tr><td><code>d[k] = v</code></td><td>dodaje par ili zamjenjuje vrijednost pod istim ključem</td></tr>
+      <tr><td><code>d.Add(k, v)</code></td><td>dodaje par; baca grešku ako ključ već postoji</td></tr>
+      <tr><td><code>d[k]</code></td><td>vraća vrijednost; baca grešku ako ključ ne postoji</td></tr>
+      <tr><td><code>TryGetValue(k, out v)</code></td><td>vraća <code>true</code> i vrijednost, ili <code>false</code> bez greške</td></tr>
+      <tr><td><code>ContainsKey(k)</code></td><td>provjerava postoji li ključ</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px"><strong>Redoslijed</strong> nije garantovan, pa kod ne smije zavisiti od redoslijeda dodavanja. <strong>Funkcionalno map</strong> (LINQ <code>Select</code>, Java <code>stream().map</code>) je druga stvar: transformiše elemente, ne traži po ključu. Kod nas "mapa" znači rječnik.</p>
+    <div class="takeaway">Ključ je jedinstven, a traženje po njemu ne prolazi kroz elemente.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Mape · Kod</p>
+    <h2>Dictionary u kodu</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">08-Mape/Program.cs (izvod)</p>
+        <pre>var byCode = new Dictionary&lt;string, Product&gt;();
+// B-1 je kljuc (sifra), Product je vrijednost
+byCode["B-1"] = new Product("Knjiga", 30);
+byCode["L-1"] = new Product("Laptop", 900);
+byCode["M-1"] = new Product("Mis", 15);
+
+Console.WriteLine(byCode["L-1"]); // Laptop (900 EUR)
+
+if (byCode.TryGetValue("B-1", out var found))
+    Console.WriteLine($"Nadjeno: {found}");
+else
+    Console.WriteLine("Nema proizvoda");
+
+Console.WriteLine(byCode.ContainsKey("X-9")); // False
+foreach (KeyValuePair&lt;string, Product&gt; pair in byCode)
+    Console.WriteLine($"{pair.Key}: {pair.Value.Name}");</pre>
+      </div>
+      <div class="stack" style="gap:8px">
+        <p class="filelabel">Ispis</p>
+        <div class="outbox">Laptop (900 EUR)
+Nadjeno: Knjiga (30 EUR)
+False
+B-1: Knjiga
+L-1: Laptop
+M-1: Mis</div>
+        <p class="small"><strong>Indexer</strong> (pristup preko uglastih zagrada, kao kod niza) traži direktno, bez petlje, pa vrijeme traženja u prosjeku ne raste s brojem elemenata. Ispis koristi <code>Product.ToString</code> iz fajla.</p>
+        <p class="small"><strong>TryGetValue</strong> je sigurno traženje: ne baca grešku ako ključ ne postoji, nego vraća <code>false</code>. Time se izbjegava izuzetak za nepostojeći ključ.</p>
+        <p class="small"><strong>foreach</strong> prolazi kroz parove <code>KeyValuePair</code>: ključ i vrijednost zajedno.</p>
+      </div>
+    </div>
+    <div class="takeaway">TryGetValue ne baca grešku za nepostojeći ključ.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Mape · Java</p>
+    <h2>Java i C#</h2>
+    <table class="small">
+      <tr><th>Java</th><th>C#</th></tr>
+      <tr><td><code>Map&lt;K,V&gt;</code></td><td><code>IDictionary&lt;K,V&gt;</code></td></tr>
+      <tr><td><code>HashMap&lt;K,V&gt;</code></td><td><code>Dictionary&lt;K,V&gt;</code></td></tr>
+      <tr><td><code>put(k, v)</code></td><td><code>d[k] = v</code></td></tr>
+      <tr><td><code>get(k)</code></td><td><code>d[k]</code></td></tr>
+      <tr><td><code>containsKey(k)</code></td><td><code>ContainsKey(k)</code></td></tr>
+      <tr><td><code>size()</code></td><td><code>Count</code></td></tr>
+    </table>
+    <p class="small" style="margin-top:12px"><strong>TryGetValue</strong> je sigurno traženje: vraća <code>false</code> za nepostojeći ključ, dok <code>d[k]</code> baca izuzetak. Mapa se koristi za indeks, brojanje, keš i konfiguraciju.</p>
+    <div class="takeaway">TryGetValue ne baca grešku za nepostojeći ključ.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Zadatak · Start</p>
+    <h2>Prodavnica sa pet TODO zadataka</h2>
+    <p class="explain">Jedan program, pet zadataka (TODO 1-5). Svaki traži jedan koncept iz ove vježbe. Kod se kompajlira i prije izmjena; zadaci su u <code>09-Zadatak/Program.cs</code>.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">09-Zadatak/Program.cs (izvod stanja prije)</p>
+        <pre>class Book : Product
+{
+    // TODO 1: Describe treba da bude override
+    public new string Describe()
+        =&gt; $"{Name} ({Price} EUR) - autor: {Author}";
+}
+class Money
+{
+    public Money Add(Money other)
+        =&gt; new Money(Amount + other.Amount, Currency);
+    // TODO 2: operator + i operator ==
+}
+// TODO 3: interfejs IPayment za Pay(...)
+// TODO 4: Func&lt;Product,bool&gt; filter
+// TODO 4 (nastavak): Action&lt;string&gt; notify
+// TODO 5: Dictionary i TryGetValue</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Prije izmjena</strong> program radi, ali knjige nemaju autora u ispisu, sabiranje je ručno, plaćanje ide po stringu, filter ne prima pravilo, a traženje je petlja. <code>Book.Describe</code> je <code>new</code>, ne <code>override</code>: kroz promjenljivu tipa <code>Product</code> poziva se bazna verzija i autor nestaje.</p>
+        <p class="small"><strong>Poslije izmjena</strong> ispis je isti, a kod koristi override, operator, interfejs, lambdu, delegat i mapu.</p>
+            <p class="small"><strong>Ispis mora biti isti kao u rješenju.</strong> Mijenja se samo struktura koda.</p>
+      </div>
+    </div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Zadatak · Cilj</p>
+    <h2>Očekivani ispis</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">Ispis rješenja 10-ZadatakRjesenje</p>
+        <div class="outbox">KATALOG
+Clean Code (30 EUR) - autor: Robert Martin
+ThinkPad (900 EUR) - 16 GB RAM
+OOP u C# (25 EUR) - autor: Dzelihodzic
+Ukupno: 955 EUR
+Provjera: tacno
+PLACANJE
+Kartica: 900 EUR
+FILTER do 50 EUR
+Clean Code (30 EUR) - autor: Robert Martin
+OOP u C# (25 EUR) - autor: Dzelihodzic
+PO SIFRI
+ThinkPad (900 EUR) - 16 GB RAM
+NOTIFIKACIJA
+LOG: Nova narudzba
+EMAIL: Nova narudzba</div>
+      </div>
+      <div class="stack">
+        <table class="small">
+          <tr><th>TODO</th><th>Koncept</th><th>Gdje se vidi u ispisu</th></tr>
+          <tr><td>1</td><td>override</td><td>autor u prve dvije knjige</td></tr>
+          <tr><td>2</td><td>operator +, ==</td><td>Ukupno i Provjera</td></tr>
+          <tr><td>3</td><td>interfejs</td><td>Kartica: 900 EUR</td></tr>
+          <tr><td>4</td><td>lambda, delegat</td><td>FILTER i EMAIL</td></tr>
+          <tr><td>5</td><td>mapa</td><td>PO SIFRI</td></tr>
+        </table>
+        <p class="small"><strong>Provjera:</strong> pokrenite i uporedite. Ako se linija razlikuje, pogledajte koji TODO proizvodi tu liniju. Ne dodajte <code>Console.WriteLine</code> linije koje nisu u ispisu. Redoslijed ispisa mora ostati isti.</p>
+      </div>
+    </div>
+    <div class="takeaway">Svaki odjeljak ispisa zavisi od TODO zadatka iz tabele.</div>
+    
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Sažetak</p>
+    <h2>Pojmovi i njihova pravila</h2>
+    <ul class="sum">
+      <li>Interfejs je ugovor; deklarisani tip može biti interfejs, objekat konkretna klasa.</li>
+      <li>Nasljeđivanje: <code>override</code> mijenja metodu, <code>new</code> je sakriva.</li>
+      <li>Operator je static metoda sa znakom u imenu; <code>==</code> traži <code>!=</code>, <code>Equals</code> i <code>GetHashCode</code>.</li>
+      <li>Lambda je metoda bez imena; metodi se prosljeđuje ponašanje.</li>
+      <li>Delegat je tip metode; multicast izvršava više metoda redom.</li>
+      <li>Mapa traži po ključu; <code>TryGetValue</code> ne baca grešku.</li>
+    </ul>
+    
+  </section>
+</div><div id="count"></div></div>
+<div id="bar"></div>
+<div id="notes"><h4>Notes</h4><div id="notes-body"></div></div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const bar=document.getElementById('bar');
+  const notes=document.getElementById('notes');
+  const count=document.getElementById('count');
+  const notesBody=document.getElementById('notes-body');
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    bar.style.width=`${((i+1)/slides.length)*100}%`;
+    count.textContent=`${i+1} / ${slides.length}`;
+    const note=slides[i].querySelector('.notes');
+    notesBody.textContent=note?note.textContent.trim():'';
+    try{localStorage.setItem('oopj10-slide',String(i));}catch(e){}
+  }
+  function fit(){
+    const stage=document.getElementById('stage');
+    const s=Math.min(window.innerWidth/1280,window.innerHeight/720);
+    stage.style.transform=`scale(${s})`;
+  }
+  document.addEventListener('keydown',(e)=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}
+    else if(e.key==='Home'){e.preventDefault();show(0);}
+    else if(e.key==='End'){e.preventDefault();show(slides.length-1);}
+    else if(e.key.toLowerCase()==='n'){notes.classList.toggle('show');}
+    else if(e.key.toLowerCase()==='f'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    else if(e.key.toLowerCase()==='p'){window.print();}
+  });
+  window.addEventListener('resize',fit);
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function highlight(pre){
+    const code=pre.textContent;
+    const re=/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:public|private|protected|static|void|class|interface|delegate|event|new|return|var|int|string|bool|decimal|operator|override|virtual|abstract|base|this|as|is|out|if|else|for|foreach|in|true|false|null|readonly|using)\b|\b[A-Z][A-Za-z0-9_]*\b)/g;
+    let out='',last=0,m;
+    while((m=re.exec(code))){
+      out+=esc(code.slice(last,m.index));
+      const t=m[0];
+      if(t.startsWith('//')) out+=`<span class="cm">${esc(t)}</span>`;
+      else if(t.startsWith('"')) out+=`<span class="str">${esc(t)}</span>`;
+      else if(/^[A-Z]/.test(t)) out+=`<span class="typ">${esc(t)}</span>`;
+      else out+=`<span class="kw">${esc(t)}</span>`;
+      last=m.index+t.length;
+    }
+    out+=esc(code.slice(last));
+    pre.innerHTML=out;
+  }
+  document.querySelectorAll('pre').forEach(highlight);
+  fit();
+  const qs=new URLSearchParams(location.search);
+  let start=0;
+  if(qs.has('slide'))start=Math.max(0,(parseInt(qs.get('slide'),10)||1)-1);
+  else{try{start=parseInt(localStorage.getItem('oopj10-slide')||'0',10)||0;}catch(e){}}
+  show(start);
+</script>
+</body>
+</html>
