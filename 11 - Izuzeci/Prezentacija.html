@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOPJ 11 - Anonimne metode, stabla izraza, anonimni tipovi i izuzeci</title>
+<style>
+  :root{
+    --ink:#232A36; --ink-2:#2E3644; --paper:#F7F4EF; --paper-2:#EFEAE2;
+    --line:#DED7CB; --coral:#E08A6A; --muted:#6E675E;
+    --code-bg:#1E242E; --code-fg:#E9E5DD; --code-cm:#8FA0B8;
+    --bad:#A8513F; --ok:#4F7A5B;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --shadow: 0 18px 60px rgba(35,42,54,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#11151C;font-family:var(--sans);color:var(--ink);overflow:hidden}
+  #viewport{position:fixed;inset:0;display:grid;place-items:center}
+  #stage{width:1280px;height:720px;position:relative;transform-origin:center center;background:var(--paper);box-shadow:var(--shadow);border-radius:6px;overflow:hidden}
+  .slide{position:absolute;inset:0;padding:52px 72px 50px;display:none;flex-direction:column;background:var(--paper)}
+  .slide.active{display:flex}
+  .slide.dark{background:var(--ink);color:#F4F1EA}
+  .kicker{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);font-weight:700;margin:0 0 12px}
+  h1{font-size:58px;line-height:1.05;letter-spacing:-.025em;margin:0 0 16px;font-weight:800;max-width:1080px}
+  h2{font-size:37px;line-height:1.08;letter-spacing:-.02em;margin:0 0 16px;font-weight:800;max-width:1120px}
+  p{font-size:19px;line-height:1.38;margin:0;color:var(--ink-2)}
+  p.small{font-size:16px;line-height:1.38}
+  .cover{justify-content:center}
+  .squares{position:absolute;right:82px;bottom:54px;display:grid;grid-template-columns:repeat(4,24px);gap:6px}
+  .squares i{display:block;height:24px;border-radius:3px;background:#394252}
+  .squares i:nth-child(-n+4){background:var(--coral)}
+  code{font-family:var(--mono);font-size:.9em}
+  pre{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:14px 18px;font-family:var(--mono);font-size:15px;line-height:1.32;white-space:pre-wrap;overflow:hidden}
+  .cm{color:var(--code-cm)}
+  .kw{color:#C792EA}
+  .str{color:#A5D6A7}
+  .typ{color:#82AAFF}
+  .two{display:grid;grid-template-columns:1.12fr .88fr;gap:28px;align-items:start;flex:1;min-height:0}
+  .two.even{grid-template-columns:1fr 1fr}
+  .two.code-wide{grid-template-columns:1.28fr .72fr}
+  .stack{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .explain{font-size:17px;line-height:1.36;color:var(--ink-2);margin:-4px 0 12px;max-width:1120px}
+  .takeaway{margin-top:auto;border-left:4px solid var(--coral);padding:11px 0 4px 14px;font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+  .outbox{background:#F1EEE6;border:1.5px solid var(--line);border-radius:9px;padding:10px 14px;font-family:var(--mono);font-size:14px;line-height:1.42;white-space:pre-wrap;color:var(--ink-2)}
+  .filelabel{font:600 12px/1.3 var(--mono);color:var(--muted);letter-spacing:.03em;margin:0 0 6px}
+  table{border-collapse:collapse;width:100%;font-size:16px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+  td code{font-size:.92em;background:var(--paper-2);padding:2px 6px;border-radius:4px}
+  .panel{border:1.5px solid var(--line);border-radius:9px;padding:12px 14px;background:#fff}
+  .panel.badp{border-color:#E3B7AA}
+  .panel.okp{border-color:#BFD4C6}
+  ul.tight{margin:0;padding-left:22px}
+  ul.tight li{font-size:16px;line-height:1.38;margin-bottom:8px}
+  .sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .sum li{font-size:21px;font-weight:650;letter-spacing:-.01em;padding-left:28px;position:relative;line-height:1.32}
+  .sum li::before{content:"";position:absolute;left:0;top:.58em;width:13px;height:3px;background:var(--coral)}
+  #bar{position:fixed;left:0;bottom:0;height:3px;background:var(--coral);width:0;transition:width .18s ease;z-index:20}
+  #count{position:absolute;right:20px;bottom:14px;font:600 12px/1 var(--mono);color:#8A93A3;letter-spacing:.04em;z-index:6}
+  #notes{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:#0E1218;color:#D7DCE4;padding:16px 22px 26px;font:15px/1.55 var(--sans);display:none;z-index:30;border-top:2px solid var(--coral)}
+  #notes.show{display:block}
+  #notes h4{margin:0 0 6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral)}
+  .notes{display:none}
+  @media print{
+    html,body{overflow:visible;background:#fff}
+    #viewport{position:static;display:block}
+    #stage{width:auto;height:auto;transform:none!important;box-shadow:none;border-radius:0}
+    .slide{display:flex!important;position:relative;inset:auto;width:1280px;height:720px;page-break-after:always}
+    #bar,#notes{display:none!important}
+    @page{size:1280px 720px;margin:0}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+  <section class="slide dark cover active">
+    <p class="kicker">OOPJ · Vježbe 11</p>
+    <h1>Anonimne metode, stabla izraza,<br>anonimni tipovi i izuzeci</h1>
+    <div class="squares"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Anonimne metode · Stari zapis</p>
+    <h2>Anonimna metoda i lambda rješavaju isti problem</h2>
+    <p class="explain">Prije lambda izraza, metodu bez imena pisali smo pomoću <code>delegate</code>. Ovdje <code>delegate (int x) { ... }</code> pravi tijelo metode bez imena i dodjeljuje ga promjenljivoj, a ne deklaraciju novog delegat tipa. U novom kodu pišemo lambdu.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">01-AnonimneMetode/Program.cs</p>
+        <pre>Func&lt;int, bool&gt; older = delegate (int x)
+{
+    return x % 2 == 0;
+};
+
+Func&lt;int, bool&gt; modern = x =&gt; x % 2 == 0;
+
+Console.WriteLine($"Anonimna metoda: {older(8)}");
+Console.WriteLine($"Lambda: {modern(8)}");
+Console.WriteLine(
+    $"Ukupno: {new[] { 2, 3, 4, 5 }.Count(older)}");</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Šta je zajedničko?</strong> <code>older</code> i <code>modern</code> su istog tipa <code>Func&lt;int, bool&gt;</code>. Oba primaju <code>int</code> i vraćaju <code>bool</code>.</p>
+        <p class="small"><strong>Šta radi zadnja linija?</strong> <code>Count(older)</code> broji elemente niza za koje je predikat tačan. Za <code>2, 3, 4, 5</code> parna su <code>2</code> i <code>4</code>.</p>
+        <div class="outbox">Anonimna metoda: True
+Lambda: True
+Ukupno: 2</div>
+        <p class="small"><strong>Još jedna razlika za čitanje koda:</strong> anonimna metoda smije izostaviti listu parametara: <code>delegate { ... }</code>. Kod lambde parametre ne možemo izostaviti; ako ih ne koristimo, nazovemo ih <code>_</code>: <code>_ =&gt; true</code> za jedan parametar, <code>(_, _) =&gt; true</code> za dva.</p>
+      </div>
+    </div>
+    <div class="takeaway">Nije novi koncept: anonimna metoda je stari zapis, a lambda je isti pojam u kraćem zapisu.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Stabla izraza · Predikat naspram stabla</p>
+    <h2>Ista lambda, dva različita tipa</h2>
+    <p class="explain">Poslije <code>=</code> je ista lambda. Tip varijable određuje šta kompajler napravi: metodu ili objekat koji je opisuje. Ovo nije multicast; ne radi se o listi metoda.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02-StablaIzraza/Program.cs (izvod)</p>
+        <pre>Func&lt;Book, bool&gt; predicate = b =&gt; b.Price &lt; 50;
+Console.WriteLine("PREDIKAT");
+Console.WriteLine(predicate(books[0]));
+
+Expression&lt;Func&lt;Book, bool&gt;&gt; tree = b =&gt; b.Price &lt; 50;
+Console.WriteLine("STABLO");
+Console.WriteLine(tree);
+Console.WriteLine($"Vrsta čvora: {tree.Body.NodeType}");</pre>
+        <p class="small" style="margin-top:10px"><code>books</code> sadrži Clean Code 30, ThinkPad 900 i OOP u C# 25. Svaki objekat ima <code>Title</code>, <code>Price</code>, <code>Category</code> i <code>Year</code>.</p>
+      </div>
+      <div class="stack">
+        <div class="outbox">PREDIKAT
+True
+
+STABLO
+b =&gt; (b.Price &lt; 50)
+Vrsta čvora: LessThan</div>
+        <p class="small"><strong>Predikat:</strong> <code>predicate(book)</code> poziva metodu.</p>
+        <p class="small"><strong>Stablo:</strong> <code>tree</code> nije metoda. Ne možeš pisati <code>tree(book)</code>. <code>tree.Body</code> je cijeli izraz <code>b.Price &lt; 50</code>, a <code>NodeType</code> je vrsta operacije u tom čvoru, ovdje <code>LessThan</code>.</p>
+        <p class="small"><strong>Oblik:</strong> korijen <code>LessThan</code>; lijevo <code>b.Price</code>, desno <code>50</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Predikat se poziva; stablo se ispitaje.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Stabla izraza · Compile i upotreba</p>
+    <h2>Compile vraća metodu; EF pravi SQL</h2>
+    <p class="explain"><code>tree.Compile()</code> pretvara stablo natrag u pozivnu metodu. Ako samo želiš da izvršiš uslov u C#-u, to je sve što trebaš.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">02-StablaIzraza/Program.cs (nastavak)</p>
+        <pre>Console.WriteLine("COMPILE");
+var compiled = tree.Compile();
+Console.WriteLine(compiled(books[2]));
+Console.WriteLine("LINQ");
+Console.WriteLine(string.Join(", ", books.Where(predicate).Select(b =&gt; b.Title)));</pre>
+        <div class="outbox" style="margin-top:12px">COMPILE
+True
+
+LINQ
+Clean Code, OOP u C#</div>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Compile:</strong> <code>compiled</code> je opet običan <code>Func&lt;Book, bool&gt;</code>, pa ga pozivaš kao <code>compiled(books[2])</code>.</p>
+        <p class="small"><strong>LINQ:</strong> metode za upite nad kolekcijama, kao <code>Where</code> i <code>Select</code>. Ovdje rade u memoriji.</p>
+        <p class="small"><strong>Zašto nam ovo treba?</strong> Bez stabla EF bi učitao sve knjige u memoriju i filtrirao ih u C#-u. Sa stablom EF pravi SQL <code>WHERE Price &lt; 50</code> i baza vraća samo tražene redove.</p>
+        <p class="small"><strong>Java veza:</strong> slično kao da iz JPA Criteria stabla praviš SQL, a ne kao da pozivaš metodu za svaki red.</p>
+      </div>
+    </div>
+    <div class="takeaway">Compile vraća izvršivi predikat; EF koristi stablo da napravi SQL.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Anonimni tipovi · Motivacija</p>
+    <h2>Anonimni tip za kratki rezultat</h2>
+    <p class="explain">Kada rezultat treba samo lokalno, ne pišem posebnu klasu za njega. <code>new { ... }</code> pravi anonimni tip: klasu bez imena koju generiše kompajler.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">03-AnonimniTipovi/Program.cs (izvod)</p>
+        <pre>var row = new { books[0].Title, books[0].Price, Jeftina = books[0].Price &lt; 50 };
+Console.WriteLine(row);
+Console.WriteLine($"{row.Title}: {row.Price}");</pre>
+        <div class="outbox" style="margin-top:12px">{ Title = Clean Code, Price = 30, Jeftina = True }
+Clean Code: 30</div>
+      </div>
+      <div class="stack">
+        <p class="small"><strong>Šta kompajler pravi?</strong> Klasu sa svojstvima <code>Title</code>, <code>Price</code> i <code>Jeftina</code>, plus generisanu metodu <code>ToString()</code>.</p>
+        <p class="small"><strong>Zašto <code>var</code>?</strong> Tip nema ime koje bismo napisali lijevo od promjenljive. Kompajler ipak poznaje tačan tip i sva svojstva provjerava pri kompilaciji.</p>
+        <p class="small"><strong>Imena i JOIN:</strong> <code>books[0].Title</code> daje ime <code>Title</code>, a za izračunatu vrijednost zadajemo <code>Jeftina</code>. Isti obrazac je u JOIN upitu: <code>new { b.Title, a.Name, b.Price }</code>, lokalno za tu metodu.</p>
+      </div>
+    </div>
+    <div class="takeaway">Anonimni tip je klasa bez imena za lokalni rezultat.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Anonimni tipovi · Pravila</p>
+    <h2>Šta anonimni tip smije, a šta ne smije</h2>
+    <table>
+      <tr><th>Pravilo</th><th>Primjer i posljedica</th></tr>
+      <tr><td>Deklaracija sa <code>var</code></td><td><code>var row = new { Title = "OOP u C#", Price = 30 };</code> jer tip nema ime.</td></tr>
+      <tr><td>Svojstva samo za čitanje</td><td><code>row.Price = 35;</code> daje compile error. Izmjena se radi pravljenjem nove kopije (sljedeći slajd).</td></tr>
+      <tr><td>Lokalna upotreba</td><td>Ne možemo ga navesti po imenu kao povratni tip, tip parametra ili tip polja. Kao <code>object</code> bismo izgubili pristup svojstvima.</td></tr>
+      <tr><td>Statička provjera</td><td><code>row.NePostoji</code> daje compile error. Greška u imenu svojstva ne čeka izvršavanje.</td></tr>
+    </table>
+    <p class="explain" style="margin-top:16px"><code>var</code> i anonimni tip nisu slaba tipizacija. Kompajler zna tip svake promjenljive i svakog svojstva, pa ih provjerava pri kompilaciji.</p>
+    <div class="takeaway">Anonimni tip je lokalna, statički tipizirana klasa sa svojstvima samo za čitanje.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Anonimni tipovi · Jednakost i kopija</p>
+    <h2>Kod anonimnog tipa: <code>Equals</code> po vrijednosti, <code>==</code> po referenci</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">03-AnonimniTipovi/Program.cs (izvod)</p>
+        <pre>var a = new { Title = "Clean Code", Price = 30 };
+var b = new { Title = "Clean Code", Price = 30 };
+Console.WriteLine($"a.Equals(b): {a.Equals(b)}");
+Console.WriteLine($"a == b: {a == b}");
+
+var c = a with { Price = 35 };
+Console.WriteLine($"Novo: {c}");
+Console.WriteLine($"Original: {a}");</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">a.Equals(b): True
+a == b: False
+Novo: { Title = Clean Code, Price = 35 }
+Original: { Title = Clean Code, Price = 30 }</div>
+        <p class="small"><strong><code>Equals</code>:</strong> kompajler generiše poređenje vrijednosti svih svojstava. Zato su <code>a</code> i <code>b</code> jednaki po sadržaju.</p>
+        <p class="small"><strong><code>==</code>:</strong> za klasu poredi reference, jer operator nije preklopljen. Dva različita objekta nisu isti objekat.</p>
+        <p class="small"><strong><code>with</code>:</strong> pravi kopiju sa izmijenjenim svojstvom. Originalni objekat ostaje nepromijenjen.</p>
+      </div>
+    </div>
+    <div class="takeaway">Jednak sadržaj nije isti objekat; <code>with</code> pravi novu kopiju.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Anonimni tipovi · Projekcija</p>
+    <h2>Svaki rezultat nosi samo potrebna svojstva</h2>
+    <p class="explain">U LINQ upitu ne moramo vraćati cijeli <code>Book</code> sa svojstvima <code>Title</code>, <code>Price</code>, <code>Category</code> i <code>Year</code>. Projekcija pravi novi objekat samo sa svojstvima koja trebaju za prikaz.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">03-AnonimniTipovi/Program.cs (izvod)</p>
+        <pre>var projection = books
+    .Where(book =&gt; book.Price &lt; 50)
+    .Select(book =&gt; new { book.Title, book.Price });
+
+foreach (var item in projection)
+{
+    Console.WriteLine($"Projekcija: {item.Title} ({item.Price})");
+}</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">Projekcija: Clean Code (30)
+Projekcija: OOP u C# (25)</div>
+        <p class="small"><strong><code>Where</code>:</strong> zadržava knjige s cijenom manjom od 50. ThinkPad od 900 nije u rezultatu.</p>
+        <p class="small"><strong><code>Select</code>:</strong> za svaku preostalu knjigu pravi objekat sa <code>Title</code> i <code>Price</code>. Tip pojedinačnog elementa je anoniman.</p>
+        <p class="small"><strong>Zašto ovo koristimo?</strong> Projekcija izostavlja <code>Category</code> i <code>Year</code>. Kod upita nad bazom to može smanjiti i prenos podataka.</p>
+      </div>
+    </div>
+    <div class="takeaway">Projekcija bira svojstva, a ne cijeli objekat iz izvora.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Izuzeci · Problem</p>
+    <h2>Neobrađen izuzetak zaustavlja program</h2>
+    <p class="explain">Izuzetak je objekat klase izvedene iz <code>Exception</code> koji nosi podatke o problemu. <code>new</code> stvara objekat, a <code>throw</code> prekida normalni tok i traži mjesto za obradu. Ako takvog mjesta nema, program se završava.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">05-NeobradjenIzuzetak/Program.cs</p>
+        <pre>Console.WriteLine("Pokrecem zakljucivanje...");
+throw new InvalidOperationException("Mjesec je zakljucen.");</pre>
+        <div class="outbox" style="margin-top:12px">Pokrecem zakljucivanje...
+Unhandled exception. System.InvalidOperationException: Mjesec je zakljucen.</div>
+        <p class="small" style="margin-top:6px">Prikazan je početak ispisa; trag metoda nije prikazan.</p>
+      </div>
+      <div class="stack">
+        <p class="small"><strong><code>throw</code>:</strong> podiže izuzetak i prekida normalni tok. .NET izvršno okruženje (CLR) traži odgovarajuću obradu.</p>
+        <p class="small"><strong>Nema obrade:</strong> proces se završava s greškom i izlaznim kodom različitim od nule.</p>
+        <p class="small"><strong><code>InvalidOperationException</code>:</strong> ugrađeni tip za operaciju koja nije dozvoljena u trenutnom stanju objekta.</p>
+      </div>
+    </div>
+    <div class="takeaway">Bez odgovarajuće obrade izuzetak završava program.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Izuzeci · try, catch i finally</p>
+    <h2>Normalni tok, obrada i čišćenje odvojeni</h2>
+    <p class="explain"><code>try</code> označava kod koji može baciti izuzetak. <code>catch</code> obradjuje odgovarajući tip. <code>finally</code> se izvršava i nakon uspjeha i nakon hvatanja, i služi za čišćenje.</p>
+    <div class="two code-wide top">
+      <div>
+        <p class="filelabel">04-UvodIzuzeci/Program.cs (skraćeno za dva ulaza)</p>
+        <pre>string[] inputs = { "30", "abc" };
+foreach (string input in inputs)
+{
+    try
+    {
+        int price = int.Parse(input);
+        Console.WriteLine($"Cijena: {price}");
+    }
+    catch (FormatException)
+    {
+        Console.WriteLine($"'{input}' nije cijeli broj.");
+    }
+    finally
+    {
+        Console.WriteLine("finally: kraj obrade");
+    }
+}</pre>
+        <p class="small" style="margin-top:8px">Ovo je pojednostavljeno za dva ulaza. Puni projekat ima još dva ulaza, uključujući null i prekoračenje.</p>
+      </div>
+      <div class="stack">
+        <div class="outbox">Cijena: 30
+finally: kraj obrade
+'abc' nije cijeli broj.
+finally: kraj obrade</div>
+        <p class="small"><strong>Za <code>"30"</code>:</strong> try se završi normalno, catch se preskoči, finally se izvrši.</p>
+        <p class="small"><strong>Za <code>"abc"</code>:</strong> <code>int.Parse</code> baca <code>FormatException</code>, catch ispisuje poruku, pa se finally ponovo izvrši.</p>
+        <p class="small"><strong>Zašto ne samo linija poslije?</strong> Ako se izuzetak proslijedi višem nivou, kod poslije <code>try-catch</code> se ne izvrši. <code>finally</code> se izvršava pri izlasku iz <code>try</code>, pa je za čišćenje.</p>
+      </div>
+    </div>
+    <div class="takeaway">Finally se izvršava i kad nema greške i kad je greška uhvaćena.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Izuzeci · Tipovi koje baca Parse</p>
+    <h2>Prvi catch čiji tip odgovara</h2>
+    <p class="explain">U punom projektu četiri ulaza pokazuju zašto trebamo više catch blokova. Za svaki ulaz izvrši se najviše jedan catch, a zatim finally.</p>
+    <div class="two code-wide top">
+      <div>
+        <table>
+          <tr><th>Ulaz</th><th>Šta se desi</th><th>Ispis nakon obrade</th></tr>
+          <tr><td><code>"30"</code></td><td>uspješan parse</td><td><code>Cijena: 30</code></td></tr>
+          <tr><td><code>"abc"</code></td><td><code>FormatException</code></td><td><code>'abc' nije cijeli broj.</code></td></tr>
+          <tr><td><code>"99999999999"</code></td><td><code>OverflowException</code></td><td><code>'99999999999' je izvan opsega tipa int.</code></td></tr>
+          <tr><td><code>null</code></td><td><code>ArgumentNullException</code>, uhvaćen opštim <code>catch (Exception ex)</code></td><td><code>Nepredvidjeno: ArgumentNullException</code></td></tr>
+        </table>
+        <p class="small" style="margin-top:12px">Nakon svakog reda stvarni ispis sadrži i liniju <code>finally: kraj obrade</code>. Opšti blok stoji posljednji i ovdje samo pokazuje tip neuhvaćenog ulaza.</p>
+      </div>
+      <div>
+        <p class="filelabel">04-UvodIzuzeci/Program.cs (redoslijed catch blokova)</p>
+        <pre>catch (FormatException)
+{
+    Console.WriteLine($"'{input}' nije cijeli broj.");
+}
+catch (OverflowException)
+{
+    Console.WriteLine($"'{input}' je izvan opsega tipa int.");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Nepredvidjeno: {ex.GetType().Name}");
+}</pre>
+      </div>
+    </div>
+    <div class="takeaway">Izvršava se prvi odgovarajući catch, ne svi catch blokovi.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Izuzeci · TryParse</p>
+    <h2>Očekivani loš unos ne traži izuzetak</h2>
+    <p class="explain">Ako neispravan unos očekujemo, <code>int.TryParse</code> vraća <code>bool</code> i upisuje rezultat u <code>out</code> parametar. Program nastavlja bez bacanja izuzetka.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">04-UvodIzuzeci/Program.cs (izvod)</p>
+        <pre>if (!int.TryParse("abc", out int invalidPrice))
+{
+    Console.WriteLine("TryParse: unos nije broj");
+}
+
+bool valid = int.TryParse("30", out int price30);
+Console.WriteLine($"TryParse: {valid}, {price30}");</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">TryParse: unos nije broj
+TryParse: True, 30</div>
+        <p class="small"><strong>Neuspjelo parsiranje:</strong> vraća <code>False</code>. Ovdje ispisujemo samo poruku, a <code>invalidPrice</code> ne koristimo.</p>
+        <p class="small"><strong>Uspjelo parsiranje:</strong> vraća <code>True</code> i postavlja <code>price30</code> na 30.</p>
+        <p class="small"><strong>Praktično pravilo:</strong> validacija korisničkog unosa ide kroz <code>TryParse</code>. Izuzetke koristimo za situacije koje ne možemo očekivati ili normalno obraditi na tom mjestu. <code>out</code> označava izlazni parametar kroz koji metoda vraća rezultat.</p>
+      </div>
+    </div>
+    <div class="takeaway">Za očekivani loš unos TryParse je jednostavniji od try-catch.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Hijerarhija izuzetaka</p>
+    <h2>Catch hvata navedeni tip i izvedene tipove</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">Pojednostavljena hijerarhija</p>
+        <pre>Exception
+└─ SystemException
+   ├─ ArgumentException
+   │  ├─ ArgumentNullException
+   │  └─ ArgumentOutOfRangeException
+   ├─ ArithmeticException
+   │  ├─ OverflowException
+   │  └─ DivideByZeroException
+   ├─ FormatException
+   ├─ InvalidOperationException
+   └─ IOException</pre>
+        <p class="small" style="margin-top:8px">Prikaz nije potpuna lista svih izuzetaka. Uvlačenje pokazuje nasljeđivanje.</p>
+      </div>
+      <div class="stack">
+        <p class="filelabel">06-HijerarhijaSvojstva/Program.cs (izvod, 2 od 4 primjera)</p>
+        <pre>Exception[] examples =
+[
+    new ArgumentNullException("title"),
+    new FormatException("bad")
+];
+foreach (Exception ex in examples)
+{
+    Console.WriteLine($"{ex.GetType().Name} -&gt; ArgumentException: {ex is ArgumentException}");
+}</pre>
+        <div class="outbox">ArgumentNullException -&gt; ArgumentException: True
+FormatException -&gt; ArgumentException: False</div>
+        <p class="small"><strong>Čitanje stabla:</strong> <code>ex is ArgumentException</code> vraća <code>true</code> za tip i njegove izvedene tipove. <code>SystemException</code> je bazna klasa većine ugrađenih izuzetaka.</p>
+        <p class="small"><strong>Posljedica:</strong> <code>catch (ArgumentException)</code> hvata oba argumentna tipa. <code>catch (Exception)</code> hvata sve tipove prikazane ovdje.</p>
+      </div>
+    </div>
+    <div class="takeaway">Bazniji catch pokriva više izvedenih tipova.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Svojstva izuzetka · InnerException</p>
+    <h2>Viši nivo greške ne gubi stvarni uzrok</h2>
+    <p class="explain">Kada nizak nivo ne može obraditi grešku, može je prevesti u izuzetak višeg nivoa. Originalni izuzetak prosljeđujemo kao <code>InnerException</code>, da uzrok ostane dostupan.</p>
+    <div class="two code-wide top">
+      <div>
+        <p class="filelabel">06-HijerarhijaSvojstva/Program.cs (izvod)</p>
+        <pre>static decimal LoadPrice(string text)
+{
+    try
+    {
+        return decimal.Parse(text);
+    }
+    catch (FormatException inner)
+    {
+        var wrapped = new InvalidDataException(
+            "Cijenu nije moguce ucitati.", inner);
+        wrapped.Data["ulaz"] = text;
+        throw wrapped;
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">06-HijerarhijaSvojstva/Program.cs (poziv i catch)</p>
+        <pre>try
+{
+    LoadPrice("30 EUR");
+}
+catch (InvalidDataException ex)
+{
+    Console.WriteLine($"Message: {ex.Message}");
+    Console.WriteLine($"InnerException: {ex.InnerException?.GetType().Name}");
+}</pre>
+        <div class="outbox">Message: Cijenu nije moguce ucitati.
+InnerException: FormatException</div>
+        <p class="small"><strong>Konstruktor i Data:</strong> drugi argument <code>(string, Exception)</code> čuva original kao <code>InnerException</code>, a <code>Data["ulaz"]</code> pamti sirovi unos <code>"30 EUR"</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">InnerException čuva izvorni FormatException unutar novog izuzetka.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Svojstva izuzetka · Pregled</p>
+    <h2>Šta objekat izuzetka nosi</h2>
+    <table>
+      <tr><th>Svojstvo ili metoda</th><th>Sadržaj</th><th>U našem primjeru</th></tr>
+      <tr><td><code>Message</code></td><td>tekstualni opis problema</td><td><code>Cijenu nije moguce ucitati.</code></td></tr>
+      <tr><td><code>InnerException</code></td><td>izuzetak koji je uzrokovao ovaj, ili null</td><td><code>FormatException</code></td></tr>
+      <tr><td><code>StackTrace</code></td><td>stek poziva: aktivne metode od mjesta bacanja do hvatanja</td><td>ima vrijednost nakon <code>throw wrapped</code></td></tr>
+      <tr><td><code>Data</code></td><td>rječnik dodatnih ključ-vrijednost podataka</td><td><code>Data["ulaz"] = "30 EUR"</code></td></tr>
+      <tr><td><code>ToString()</code></td><td>tip, poruka, unutrašnji izuzeci i trag u jednom tekstu</td><td>korisno za zapisivanje punog stanja</td></tr>
+    </table>
+    <div class="two top" style="margin-top:12px">
+      <div>
+        <p class="filelabel">06-HijerarhijaSvojstva/Program.cs (ispis u catch bloku)</p>
+        <pre>Console.WriteLine($"Tip: {ex.GetType().Name}");
+Console.WriteLine($"Message: {ex.Message}");
+Console.WriteLine($"InnerException: {ex.InnerException?.GetType().Name}");
+Console.WriteLine($"Data[ulaz]: {ex.Data["ulaz"]}");
+Console.WriteLine($"Ima StackTrace: {ex.StackTrace is not null}");</pre>
+      </div>
+      <div class="outbox">Tip: InvalidDataException
+Message: Cijenu nije moguce ucitati.
+InnerException: FormatException
+Data[ulaz]: 30 EUR
+Ima StackTrace: True</div>
+    </div>
+    <div class="takeaway">Poruka opisuje problem; InnerException i StackTrace pomažu da se nađe uzrok.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Redoslijed catch blokova</p>
+    <h2>Od specifičnijeg ka opštijem tipu</h2>
+    <div class="two even top">
+      <div class="panel badp">
+        <p class="filelabel">Pogrešan redoslijed</p>
+        <pre>catch (Exception)
+{
+    Console.WriteLine("Nešto nije u redu.");
+}
+catch (FormatException)
+{
+    Console.WriteLine("Pogrešan format.");
+}</pre>
+        <p class="small" style="margin-top:10px"><strong>Compile error.</strong> Prvi catch već pokriva <code>FormatException</code>, pa drugi blok nikada ne može biti izvršen.</p>
+      </div>
+      <div class="panel okp">
+        <p class="filelabel">07-RedoslijedFilteri/Program.cs (samo ulaz "abc"; puni kod prolazi i "30")</p>
+        <pre>try
+{
+    Console.WriteLine($"Broj: {int.Parse("abc")}");
+}
+catch (FormatException)
+{
+    Console.WriteLine("FormatException: pogresan format");
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"Drugo: {ex.GetType().Name}");
+}</pre>
+        <div class="outbox" style="margin-top:10px">FormatException: pogresan format</div>
+      </div>
+    </div>
+    <div class="takeaway">Specifični catch blokovi moraju stajati ispred opštijih.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Filteri izuzetaka · when</p>
+    <h2>Tip nije uvijek dovoljan za odluku</h2>
+    <p class="explain">Filter <code>when</code> dodaje uslov na objekat izuzetka. Blok <code>catch</code> obrađuje izuzetak samo ako i tip i uslov odgovaraju.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">07-RedoslijedFilteri/Program.cs (izvod)</p>
+        <pre>static void ValidateBook(string? title, int quantity)
+{
+    if (title is null)
+        throw new ArgumentNullException(nameof(title));
+    if (quantity &lt;= 0)
+        throw new ArgumentOutOfRangeException(
+            nameof(quantity), "Kolicina mora biti pozitivna.");
+    Console.WriteLine($"Dodaj: {title}, {quantity}");
+}
+
+// unutar try bloka koji poziva ValidateBook:
+catch (ArgumentException ex) when (ex.ParamName == "title")
+{
+    Console.WriteLine($"Filter title: {ex.GetType().Name}");
+}
+catch (ArgumentException ex) when (ex.ParamName == "quantity")
+{
+    Console.WriteLine($"Filter quantity: {ex.GetType().Name}");
+}</pre>
+      </div>
+      <div class="stack">
+        <pre>// pojednostavljeno: svaki poziv je u try bloku
+ValidateBook(null, 2);
+ValidateBook("OOP u C#", 0);
+ValidateBook("OOP u C#", 1);</pre>
+        <div class="outbox">Filter title: ArgumentNullException
+Filter quantity: ArgumentOutOfRangeException
+Dodaj: OOP u C#, 1</div>
+        <p class="small"><strong><code>nameof(x)</code> i <code>ParamName</code>:</strong> <code>nameof</code> vraća naziv kao tekst, a <code>ParamName</code> je naziv argumenta u izuzetku. Oba izuzetka se mogu uhvatiti kao <code>ArgumentException</code>, pa ih filter razlikuje.</p>
+        <p class="small"><strong>Ako filter vrati false:</strong> ovaj catch ne hvata izuzetak; CLR traži drugi catch blok. Filter sam ne pokreće <code>finally</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Filter bira catch po sadržaju izuzetka, ne samo po tipu.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Kako CLR obrađuje izuzetak</p>
+    <h2>Prvo traženje, zatim odmotavanje</h2>
+    <p class="explain">Stek poziva je lista trenutno aktivnih metoda. Odmotavanje je povratak kroz nju uz izvršavanje <code>finally</code> blokova. U prvom prolazu CLR traži <code>catch</code> blok i izvršava <code>when</code> filtere; u drugom izvršava <code>finally</code> i pronađeni <code>catch</code>.</p>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">07a-DvaProlaza/Program.cs (izvod)</p>
+        <pre>try
+{
+    Nivo1();
+}
+catch (Exception ex) when (Zabiljezi("filter u Main", ex))
+{
+    Console.WriteLine("4. catch u Main");
+}</pre>
+        <p class="small" style="margin-top:10px"><code>Nivo1</code> i <code>Nivo2</code> su definisani na desnoj strani; <code>Zabiljezi</code> samo ispisuje i vraća <code>true</code>.</p>
+      </div>
+      <div class="stack">
+        <div class="outbox">1. Nivo2 baca izuzetak
+2. filter u Main ispituje InvalidOperationException
+3. finally u Nivo1
+4. catch u Main</div>
+        <pre>static void Nivo1()
+{
+    try { Nivo2(); }
+    finally { Console.WriteLine("3. finally u Nivo1"); }
+}
+
+static void Nivo2()
+{
+    Console.WriteLine("1. Nivo2 baca izuzetak");
+    throw new InvalidOperationException("Greška u Nivo2");
+}</pre>
+        <p class="small"><code>Zabiljezi</code> ispisuje poruku i vraća <code>true</code>. Filter se izvrši prije <code>finally</code>. Ako niko ne prihvati izuzetak, program se završava kao na početku.</p>
+      </div>
+    </div>
+    <div class="takeaway">Filter se ispituje prije nego što finally i catch završe obradu.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Aritmetički izuzeci · checked</p>
+    <h2>Prekoračenje int ne baca izuzetak bez checked</h2>
+    <p class="explain">Podrazumijevano <code>int.MaxValue + 1</code> tiho prelazi u najmanji negativan broj. Kontekst <code>checked</code> uključuje provjeru i baca <code>OverflowException</code>.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">08-Aritmetika/Program.cs (izvod)</p>
+        <pre>int max = int.MaxValue;
+Console.WriteLine($"Bez checked: {max + 1}");
+
+try
+{
+    int result = checked(max + 1);
+    Console.WriteLine(result);
+}
+catch (OverflowException ex)
+{
+    Console.WriteLine($"checked: {ex.GetType().Name}");
+}</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">Bez checked: -2147483648
+checked: OverflowException</div>
+        <p class="small"><strong>Prvi red:</strong> računanje se ne prekida; rezultat je numerički pogrešan za očekivanu veličinu.</p>
+        <p class="small"><strong>Drugi dio:</strong> <code>checked(...)</code> baca <code>OverflowException</code>, pa se izvršava catch i ispisuje njegovo ime.</p>
+        <p class="small"><strong>Zašto baš taj broj?</strong> <code>int</code> ima 32 bita, a <code>int.MaxValue</code> je 2 147 483 647. Sljedeća vrijednost prelazi na minimum. <code>checked</code> koristimo kada prekoračenje ne smije biti tiho.</p>
+      </div>
+    </div>
+    <div class="takeaway">Bez checked prekoračenje ne javlja grešku; sa checked baca OverflowException.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Aritmetički izuzeci · Dijeljenje nulom</p>
+    <h2>int i double se različito ponašaju</h2>
+    <p class="explain">Cjelobrojno dijeljenje nulom baca <code>DivideByZeroException</code>. Kod <code>double</code> dijeljenje nulom prati standard za aritmetiku sa pokretnim zarezom (IEEE 754) i ne baca izuzetak.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">08-Aritmetika/Program.cs (nastavak)</p>
+        <pre>int zero = 0;
+try
+{
+    Console.WriteLine(10 / zero);
+}
+catch (DivideByZeroException ex)
+{
+    Console.WriteLine($"int / 0: {ex.GetType().Name}");
+}
+
+double value = 10.0 / zero;
+Console.WriteLine($"double / 0 beskonacno: {double.IsInfinity(value)}");</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">int / 0: DivideByZeroException
+double / 0 beskonacno: True</div>
+        <p class="small"><strong>Cijeli brojevi:</strong> rezultat nije definisan u C# aritmetici, pa nastaje izuzetak i ulazi u catch.</p>
+        <p class="small"><strong>Double:</strong> <code>10.0 / 0</code> daje Infinity (beskonačnu vrijednost). <code>0.0 / 0</code> daje NaN (Not a Number), rezultat nedefinisanog računanja; nijedno ne baca izuzetak.</p>
+        <p class="small"><strong>Praktično:</strong> ako dijeljenje nulom nije validna operacija u domeni, provjeri dijelilac ili obradi odgovarajući izuzetak.</p>
+      </div>
+    </div>
+    <div class="takeaway">Ne očekuj jednako ponašanje za int i double pri dijeljenju nulom.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Bacanje izuzetaka · throw kao izraz</p>
+    <h2>Izraz vraća vrijednost, a naredba obavlja radnju</h2>
+    <p class="explain">Izraz vraća vrijednost; naredba obavlja radnju. Operatori <code>??</code> i <code>?:</code> očekuju izraze, pa se <code>throw</code> može koristiti i kao izraz u njima.</p>
+    <div class="two code-wide top">
+      <div>
+        <p class="filelabel">09-ThrowProvjere/Program.cs (izvod)</p>
+        <pre>var good = new Book("OOP u C#", 30);
+Console.WriteLine($"Knjiga: {good.Title}, {good.Price}");
+
+class Book
+{
+    public string Title { get; }
+    public decimal Price { get; }
+
+    public Book(string? title, decimal price)
+    {
+        Title = title ?? throw new ArgumentNullException(nameof(title));
+        Price = price &gt; 0
+            ? price
+            : throw new ArgumentOutOfRangeException(
+                nameof(price), "Cijena mora biti pozitivna.");
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">Knjiga: OOP u C#, 30</div>
+        <p class="small"><strong><code>a ?? b</code>:</strong> vraća <code>a</code> ako nije null; inače izračunava desnu stranu. Ako je <code>title</code> null, baca <code>ArgumentNullException</code>.</p>
+        <p class="small"><strong><code>uslov ? x : y</code>:</strong> vraća <code>x</code> ili <code>y</code>. Ako cijena nije pozitivna, desna grana baca <code>ArgumentOutOfRangeException</code>.</p>
+        <p class="small"><strong>Validna vrijednost:</strong> <code>"OOP u C#"</code> nije null, a 30 je pozitivno, pa objekat nastaje bez izuzetka.</p>
+      </div>
+    </div>
+    <div class="takeaway">Izraz throw odbija neispravnu vrijednost na mjestu kreiranja objekta.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Bacanje izuzetaka · Neispravni argumenti</p>
+    <h2>Isti konstruktor odbija null i nulu</h2>
+    <p class="explain">Obje neispravne vrijednosti se otkrivaju u konstruktoru. Zapis <code>_ =</code> odbacuje stvoreni objekat: ne trebamo ga, samo izuzetak. Pomoćna metoda <code>Probe</code> hvata <code>ArgumentException</code> i ispisuje tip i <code>ParamName</code>.</p>
+    <div class="two code-wide top">
+      <div>
+        <p class="filelabel">09-ThrowProvjere/Program.cs (izvod)</p>
+        <pre>Probe(() =&gt; _ = new Book(null, 30));
+Probe(() =&gt; _ = new Book("Bez cijene", 0));
+
+static void Probe(Action action)
+{
+    try
+    {
+        action();
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"{ex.GetType().Name}: {ex.ParamName}");
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <div class="outbox">ArgumentNullException: title
+ArgumentOutOfRangeException: price</div>
+        <p class="small"><strong>Prvi poziv:</strong> <code>null</code> ulazi u granu <code>?? throw</code>. <code>ParamName</code> je <code>"title"</code>.</p>
+        <p class="small"><strong>Drugi poziv:</strong> cijena 0 ne zadovoljava <code>price &gt; 0</code>. <code>ParamName</code> je <code>"price"</code>.</p>
+        <p class="small"><strong>Zajednički tip:</strong> oba izuzetka jesu <code>ArgumentException</code>, pa ih jedan <code>catch</code> obrađuje.</p>
+      </div>
+    </div>
+    <div class="takeaway">Konstruktor ne dozvoljava da objekat nastane sa neispravnim stanjem.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Provjere argumenata · ThrowIf metode</p>
+    <h2>Ugrađene provjere skraćuju kod za validaciju</h2>
+    <p class="explain">Provjera argumenata na početku metode je toliko česta da .NET ima gotove <code>ThrowIf...</code> metode. One same postavljaju <code>ParamName</code> iz naziva argumenta.</p>
+    <div class="two code-wide top">
+      <div>
+        <p class="filelabel">09-ThrowProvjere/Program.cs (izvod)</p>
+        <pre>static void ValidateStock(string? title, int quantity)
+{
+    ArgumentNullException.ThrowIfNull(title);
+    ArgumentException.ThrowIfNullOrWhiteSpace(title);
+    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity);
+    Console.WriteLine($"Validno: {title}, {quantity}");
+}
+
+static void Probe(Action action)
+{
+    try { action(); }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"{ex.GetType().Name}: {ex.ParamName}");
+    }
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">09-ThrowProvjere/Program.cs (pozivi)</p>
+        <pre>Probe(() =&gt; ValidateStock(null, 2));
+Probe(() =&gt; ValidateStock(" ", 2));
+Probe(() =&gt; ValidateStock(
+    "OOP u C#", 0));
+Probe(() =&gt; ValidateStock(
+    "OOP u C#", 2));</pre>
+        <div class="outbox">ArgumentNullException: title
+ArgumentException: title
+ArgumentOutOfRangeException: quantity
+Validno: OOP u C#, 2</div>
+        <p class="small"><code>ThrowIfNullOrWhiteSpace</code> odbija null, prazan tekst i samo razmake. <code>ThrowIfNegativeOrZero</code> odbija nulu i negativne brojeve.</p>
+      </div>
+    </div>
+    <div class="takeaway">Provjere na početku metode štite dozvoljeno stanje objekta prije glavnog koda.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Ponovno bacanje · Odluka</p>
+    <h2><code>throw;</code> čuva trag, <code>throw ex;</code> ga resetuje</h2>
+    <p class="explain">Ako samo proslijedjujemo isti izuzetak, pišemo <code>throw;</code>. <code>throw ex;</code> baca ga iznova i novi trag počinje od tog mjesta.</p>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">10-PonovnoBacanje/Program.cs (Obrada)</p>
+        <pre>static class Obrada
+{
+    public static void Nivo1(bool preserve)
+    {
+        try
+        {
+            Nivo2();
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (preserve) throw;
+            else throw ex;
+        }
+    }
+
+    static void Nivo2() =&gt; Nivo3();
+    static void Nivo3() =&gt; throw new InvalidOperationException("x");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">10-PonovnoBacanje/Program.cs (pozivi)</p>
+        <pre>try { Obrada.Nivo1(true); }
+catch (Exception ex) { PrintMethods("throw;   ", ex); }
+
+try { Obrada.Nivo1(false); }
+catch (Exception ex) { PrintMethods("throw ex;", ex); }</pre>
+        <div class="outbox">throw;    Obrada.Nivo3 &lt;- Obrada.Nivo2 &lt;- Obrada.Nivo1 &lt;- Program.&lt;Main&gt;$
+throw ex; Obrada.Nivo1 &lt;- Program.&lt;Main&gt;$</div>
+        <p class="small"><strong>Prvi trag</strong> zadržava <code>Nivo3</code>, gdje je izuzetak nastao. <strong>Drugi</strong> počinje od <code>Nivo1</code>. Tijelo <code>PrintMethods</code> je na sljedećem slajdu.</p>
+      </div>
+    </div>
+    <div class="takeaway">throw; zadržava mjesto nastanka; throw ex; ga gubi.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Ponovno bacanje · Čitanje ispisa</p>
+    <h2>PrintMethods samo skraćuje StackTrace</h2>
+    <p class="explain">Metoda uzima svaki red koji počinje sa <code>at</code> i ostavlja samo ime metode. Zato vidimo strukturu poziva bez putanja i brojeva linija.</p>
+    <div class="two even top">
+      <div>
+        <p class="filelabel">10-PonovnoBacanje/Program.cs (PrintMethods)</p>
+        <pre>static void PrintMethods(string label, Exception ex)
+{
+    var methods = ex.StackTrace!.Split('\n')
+        .Select(line => line.Trim())
+        .Where(line => line.StartsWith("at "))
+        .Select(line => line[3..line.IndexOf('(')]);
+    Console.WriteLine($"{label} {string.Join(" <- ", methods)}");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="small"><strong><code>line[3..line.IndexOf('(')]</code>:</strong> podniz od pozicije 3 do otvorene zagrade. <code>!</code> govori kompajleru da očekujemo <code>StackTrace</code> nakon bacanja.</p>
+        <p class="small"><strong><code>Program.&lt;Main&gt;$</code>:</strong> kompajlerom generisano ime ulazne metode za naredbe na vrhu fajla.</p>
+        <p class="small"><strong>Zašto ne <code>throw ex;</code>?</strong> Gubi dio dijagnostike, a analyzer na to upozorava.</p>
+        <p class="small"><strong>Ispravno:</strong> koristi <code>throw;</code>, ili novi izuzetak višeg nivoa sa originalom u <code>InnerException</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Formatiranje ispisa ne mijenja StackTrace; razlika nastaje u Nivo1.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Vlastiti izuzeci · Definicija i kod</p>
+    <h2>Vlastiti izuzetak nosi podatke iz konkretnog problema</h2>
+    <p class="explain">Ugrađeni tipovi opisuju opšte probleme. Kada pozivalac mora razlikovati situaciju iz konkretnog problema, ovdje manjak zalihe, pravi se vlastita klasa izvedena iz <code>Exception</code>.</p>
+    <div class="two code-wide top">
+      <div>
+        <p class="filelabel">11-VlastitiIzuzetak/Program.cs (izvod)</p>
+        <pre>class InsufficientStockException : Exception
+{
+    public InsufficientStockException() { }
+    public InsufficientStockException(string message)
+        : base(message) { }
+    public InsufficientStockException(
+        string message, Exception innerException)
+        : base(message, innerException) { }
+    public InsufficientStockException(
+        int requested, int available)
+        : base($"Trazeno {requested}, raspolozivo {available}.")
+    {
+        Requested = requested;
+        Available = available;
+    }
+    public int Requested { get; }
+    public int Available { get; }
+    public int Missing =&gt; Requested - Available;
+}</pre>
+      </div>
+      <div class="stack">
+        <ul class="tight">
+          <li>Ime završava sufiksom <code>Exception</code>.</li>
+          <li>Tri standardna konstruktora prate obrazac .NET izuzetaka: prazan, poruka, poruka sa uzrokom.</li>
+          <li>Dodatni konstruktor prima traženu i raspoloživu količinu.</li>
+          <li><code>Requested</code> i <code>Available</code> su samo za čitanje.</li>
+          <li><code>Missing</code> je izračunato svojstvo: <code>Requested - Available</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="takeaway">Vlastiti izuzetak daje pozivaocu precizan tip i strukturirane podatke.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Vlastiti izuzeci · Upotreba</p>
+    <h2>Pozivalac hvata baš svoju situaciju</h2>
+    <p class="explain"><code>BookCatalog.Withdraw</code> baca <code>InsufficientStockException</code> kada tražena količina prelazi zalihe. Pozivalac ne mora čitati tekst poruke da bi znao koliko nedostaje.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">11-VlastitiIzuzetak/Program.cs (izvod)</p>
+        <pre>private readonly List&lt;Book&gt; _books =
+[
+    new("OOP u C#", 5)
+];
+
+public void Withdraw(string title, int quantity)
+{
+    Book book = _books.First(book =&gt; book.Title == title);
+
+    if (quantity &gt; book.Stock)
+    {
+        throw new InsufficientStockException(quantity, book.Stock);
+    }
+
+    book.Stock -= quantity;
+    Console.WriteLine($"Izvuceno: {quantity}, preostalo: {book.Stock}");
+}</pre>
+      </div>
+      <div class="stack">
+        <p class="filelabel">11-VlastitiIzuzetak/Program.cs (pozivi i catch)</p>
+        <pre>var catalog = new BookCatalog();
+catalog.Withdraw("OOP u C#", 2);
+
+try
+{
+    catalog.Withdraw("OOP u C#", 10);
+}
+catch (InsufficientStockException ex)
+{
+    Console.WriteLine(ex.Message);
+    Console.WriteLine($"Nedostaje: {ex.Missing}");
+}</pre>
+        <div class="outbox">Izvuceno: 2, preostalo: 3
+Trazeno 10, raspolozivo 3.
+Nedostaje: 7</div>
+        <p class="small"><code>Book</code> ima <code>Title</code> i promjenljivo <code>Stock</code>. <code>Missing</code> izračunava <code>10 - 3</code>.</p>
+      </div>
+    </div>
+    <div class="takeaway">Specifičan tip omogućava obradu bez pretpostavki o tekstu poruke.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Zadatak · Starter</p>
+    <h2>Implementiraj izvlačenje iz zalihe</h2>
+    <p class="explain">Otvori <code>Kod/12-Zadatak/Program.cs</code>. Klasa <code>Book</code> ima <code>Title</code> i promjenljivo <code>Stock</code>. Servis <code>StockService</code> drži listu knjiga i izvodi tražene operacije.</p>
+    <div class="two top">
+      <div>
+        <p class="filelabel">12-Zadatak/Program.cs (izvod)</p>
+        <pre>public void Izvuci(string title, int quantity)
+{
+    // TODO 1: Odbaci nulu i negativnu kolicinu.
+    Book book = _books.First(book =&gt; book.Title == title);
+
+    // TODO 2: Ako quantity &gt; book.Stock,
+    // baci InsufficientStockException(quantity, book.Stock).
+    // TODO 3: Smanji book.Stock i ispisi
+    // "Izvuceno: X, preostalo: Y".
+    throw new NotImplementedException("TODO 1-3");
+}</pre>
+      </div>
+      <div class="stack">
+        <ul class="tight">
+          <li><strong>TODO 1:</strong> koristi <code>ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity)</code>.</li>
+          <li><strong>TODO 2:</strong> pri manjku zaliha baci vlastiti izuzetak sa traženom i raspoloživom količinom.</li>
+          <li><strong>TODO 3:</strong> nakon uspješne izmjene ispiši novu zalihu, pa obriši <code>throw new NotImplementedException("TODO 1-3")</code>.</li>
+          <li><strong>Pozivi:</strong> količine su 2, 10 i 0. Svaki prolazi kroz pomoćnu metodu <code>Probe</code>.</li>
+        </ul>
+        <p class="filelabel">12-Zadatak/Program.cs (pozivi)</p>
+        <pre>var books = new List&lt;Book&gt; { new("OOP u C#", 5) };
+var service = new StockService(books);
+Probe(() =&gt; service.Izvuci("OOP u C#", 2));
+Probe(() =&gt; service.Izvuci("OOP u C#", 10));
+Probe(() =&gt; service.Izvuci("OOP u C#", 0));</pre>
+        <p class="small"><code>InsufficientStockException</code> iz TODO 2 se kompajlira tek nakon TODO 4 sa sljedećeg slajda. Starter se namjerno ne izvršava do kraja.</p>
+      </div>
+    </div>
+    <div class="takeaway">Prvo validacija argumenta, zatim provjera zalihe, pa promjena stanja.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Zadatak · Vlastiti izuzetak i tok</p>
+    <h2>Dopuni izuzetak i prati finally</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">12-Zadatak/Program.cs (izvod)</p>
+        <pre>class InsufficientStockException : Exception
+{
+    // TODO 4: standardni konstruktori,
+    // konstruktor (int requested, int available)
+    // i svojstva ispod.
+    public int Requested { get; }
+    public int Available { get; }
+    public int Missing =&gt; 0; // TODO: Requested - Available.
+}</pre>
+      </div>
+      <div>
+        <p class="filelabel">Probe u 12-Zadatak/Program.cs</p>
+        <pre>static void Probe(Action action)
+{
+    try
+    {
+        action();
+    }
+    catch (InsufficientStockException ex)
+    {
+        Console.WriteLine($"Nedostaje: {ex.Missing}");
+    }
+    catch (ArgumentException ex)
+    {
+        Console.WriteLine($"Argument: {ex.GetType().Name}, {ex.ParamName}");
+    }
+    finally
+    {
+        Console.WriteLine("finally: operacija zavrsena");
+    }
+}</pre>
+      </div>
+    </div>
+    <p class="explain" style="margin-top:12px"><code>Probe</code> izvršava jednu akciju. Prvi catch čita <code>Missing</code>, drugi hvata greške argumenta, a <code>finally</code> se izvršava nakon svake od tri operacije.</p>
+    <div class="takeaway">Dodaj standardne konstruktore i konstruktor (int requested, int available); podaci idu u svojstva samo za čitanje.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Zadatak · Provjera</p>
+    <h2>Očekivani ispis i veza sa TODO zadacima</h2>
+    <div class="two top">
+      <div>
+        <p class="filelabel">Očekivani ispis zadatka</p>
+        <div class="outbox">Izvuceno: 2, preostalo: 3
+finally: operacija zavrsena
+Nedostaje: 7
+finally: operacija zavrsena
+Argument: ArgumentOutOfRangeException, quantity
+finally: operacija zavrsena</div>
+      </div>
+      <div class="stack">
+        <table>
+          <tr><th>TODO</th><th>Šta potvrđuje ispis</th></tr>
+          <tr><td>1 i 3</td><td>2 uspije: zaliha postaje 3.</td></tr>
+          <tr><td>2 i 4</td><td>10 ne uspije: <code>Missing = 10 - 3 = 7</code>.</td></tr>
+          <tr><td>1</td><td>0 baca <code>ArgumentOutOfRangeException</code> sa <code>ParamName = "quantity"</code>.</td></tr>
+          <tr><td><code>finally</code></td><td>tri puta se ispisuje linija završetka.</td></tr>
+        </table>
+        <p class="small"><strong>Provjera:</strong> uporedi cijeli ispis i redoslijed. Ako se linija razlikuje, prati koji TODO je proizvodi.</p>
+      </div>
+    </div>
+    <div class="takeaway">Ispis pokazuje uspjeh, manjak zalihe, grešku argumenta i tri izvršavanja finally bloka.</div>
+  </section>
+
+  <section class="slide">
+    <p class="kicker">Sažetak</p>
+    <h2>Pojmovi i njihova pravila</h2>
+    <ul class="sum">
+      <li><code>try-catch-finally</code> odvaja normalni tok, obradu greške i čišćenje; za očekivani loš unos koristi <code>TryParse</code>.</li>
+      <li>Catch blokovi idu od specifičnih ka opštima; <code>when</code> provjerava sadržaj izuzetka prije <code>finally</code>.</li>
+      <li>Prekoračenje <code>int</code> bez <code>checked</code> je tiho; <code>int / 0</code> baca izuzetak, a <code>double / 0</code> daje Infinity ili NaN.</li>
+      <li><code>??</code> i <code>?:</code> mogu koristiti <code>throw</code> kao izraz; za prosjedjivanje koristi <code>throw;</code>, ne <code>throw ex;</code>.</li>
+      <li>Vlastiti izuzetak izveden iz <code>Exception</code> nosi podatke iz konkretnog problema u svojstvima samo za čitanje.</li>
+    </ul>
+  </section>
+
+</div><div id="count"></div></div>
+<div id="bar"></div>
+<div id="notes"><h4>Notes</h4><div id="notes-body"></div></div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const bar=document.getElementById('bar');
+  const notes=document.getElementById('notes');
+  const count=document.getElementById('count');
+  const notesBody=document.getElementById('notes-body');
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    bar.style.width=`${((i+1)/slides.length)*100}%`;
+    count.textContent=`${i+1} / ${slides.length}`;
+    const note=slides[i].querySelector('.notes');
+    notesBody.textContent=note?note.textContent.trim():'';
+    try{localStorage.setItem('oopj11-slide',String(i));}catch(e){}
+  }
+  function fit(){
+    const stage=document.getElementById('stage');
+    const s=Math.min(window.innerWidth/1280,window.innerHeight/720);
+    stage.style.transform=`scale(${s})`;
+  }
+  document.addEventListener('keydown',(e)=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}
+    else if(e.key==='Home'){e.preventDefault();show(0);}
+    else if(e.key==='End'){e.preventDefault();show(slides.length-1);}
+    else if(e.key.toLowerCase()==='n'){notes.classList.toggle('show');}
+    else if(e.key.toLowerCase()==='f'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    else if(e.key.toLowerCase()==='p'){window.print();}
+  });
+  window.addEventListener('resize',fit);
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function highlight(pre){
+    const code=pre.textContent;
+    const re=/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:public|private|protected|static|void|class|interface|delegate|event|new|return|var|int|string|bool|decimal|double|operator|override|virtual|abstract|base|this|as|is|out|if|else|for|foreach|in|true|false|null|readonly|using|try|catch|finally|when|throw|checked|get|set)\b|\b[A-Z][A-Za-z0-9_]*\b)/g;
+    let out='',last=0,m;
+    while((m=re.exec(code))){
+      out+=esc(code.slice(last,m.index));
+      const t=m[0];
+      if(t.startsWith('//')) out+=`<span class="cm">${esc(t)}</span>`;
+      else if(t.startsWith('"')) out+=`<span class="str">${esc(t)}</span>`;
+      else if(/^[A-Z]/.test(t)) out+=`<span class="typ">${esc(t)}</span>`;
+      else out+=`<span class="kw">${esc(t)}</span>`;
+      last=m.index+t.length;
+    }
+    out+=esc(code.slice(last));
+    pre.innerHTML=out;
+  }
+  document.querySelectorAll('pre').forEach(highlight);
+  fit();
+  const qs=new URLSearchParams(location.search);
+  let start=0;
+  if(qs.has('slide'))start=Math.max(0,(parseInt(qs.get('slide'),10)||1)-1);
+  else{try{start=parseInt(localStorage.getItem('oopj11-slide')||'0',10)||0;}catch(e){}}
+  show(start);
+</script>
+</body>
+</html>
