@@ -49,20 +49,25 @@ class StockService
 
     public void Izvuci(string title, int quantity)
     {
-        // TODO 1: Odbaci nulu i negativnu kolicinu pomocu ThrowIfNegativeOrZero.
+        // TODO 1: Prije trazenja knjige odbaci quantity <= 0 pomocu
+        // ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantity).
         Book book = _books.First(book => book.Title == title);
 
-        // TODO 2: Ako quantity > book.Stock, baci InsufficientStockException(quantity, book.Stock).
-        // TODO 3: Smanji book.Stock i ispisi "Izvuceno: X, preostalo: Y".
+        // TODO 2: Ako je quantity veci od book.Stock, baci
+        // InsufficientStockException(quantity, book.Stock); ne mijenjaj zalihu.
+        // TODO 3: Ako su provjere prosle, smanji book.Stock za quantity,
+        // ispisi "Izvuceno: X, preostalo: Y" i ukloni ovaj privremeni throw.
         throw new NotImplementedException("TODO 1-3");
     }
 }
 
 class InsufficientStockException : Exception
 {
-    // TODO 4: Dopuni tri standardna konstruktora i konstruktor
-    // (int requested, int available), pa popuni svojstva.
+    // TODO 4: Dodaj konstruktore: bez parametara; (string message);
+    // (string message, Exception innerException); i (int requested, int available).
+    // Konstruktori s porukom prosljedjuju je u base; posljednji postavlja
+    // Requested (trazeno) i Available (dostupno). Pogledaj ZADATAK.md.
     public int Requested { get; }
     public int Available { get; }
-    public int Missing => 0; // TODO: Requested - Available.
+    public int Missing => 0; // TODO 4: zamijeni 0 sa Requested - Available.
 }
