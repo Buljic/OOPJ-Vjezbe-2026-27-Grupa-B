@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OOPJ 13 - EF Core i slojevi aplikacije</title>
+<style>
+  :root{
+    --ink:#232A36; --ink-2:#2E3644; --paper:#F7F4EF; --paper-2:#EFEAE2;
+    --line:#DED7CB; --coral:#E08A6A; --muted:#6E675E;
+    --code-bg:#1E242E; --code-fg:#E9E5DD; --code-cm:#8FA0B8;
+    --bad:#A8513F; --ok:#4F7A5B;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --shadow: 0 18px 60px rgba(35,42,54,.16);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#11151C;font-family:var(--sans);color:var(--ink);overflow:hidden}
+  #viewport{position:fixed;inset:0;display:grid;place-items:center}
+  #stage{width:1280px;height:720px;position:relative;transform-origin:center center;background:var(--paper);box-shadow:var(--shadow);border-radius:6px;overflow:hidden}
+  .slide{position:absolute;inset:0;padding:52px 72px 50px;display:none;flex-direction:column;background:var(--paper)}
+  .slide.active{display:flex}
+  .slide.dark{background:var(--ink);color:#F4F1EA}
+  .kicker{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);font-weight:700;margin:0 0 12px}
+  h1{font-size:58px;line-height:1.05;letter-spacing:-.025em;margin:0 0 16px;font-weight:800;max-width:1080px}
+  h2{font-size:37px;line-height:1.08;letter-spacing:-.02em;margin:0 0 16px;font-weight:800;max-width:1120px}
+  p{font-size:19px;line-height:1.38;margin:0;color:var(--ink-2)}
+  p.small{font-size:16px;line-height:1.38}
+  .cover{justify-content:center}
+  .squares{position:absolute;right:82px;bottom:54px;display:grid;grid-template-columns:repeat(4,24px);gap:6px}
+  .squares i{display:block;height:24px;border-radius:3px;background:#394252}
+  .squares i:nth-child(-n+4){background:var(--coral)}
+  code{font-family:var(--mono);font-size:.9em}
+  pre{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:14px 18px;font-family:var(--mono);font-size:15px;line-height:1.32;white-space:pre-wrap;overflow:hidden}
+  .cm{color:var(--code-cm)}
+  .kw{color:#C792EA}
+  .str{color:#A5D6A7}
+  .typ{color:#82AAFF}
+  .two{display:grid;grid-template-columns:1.12fr .88fr;gap:28px;align-items:start;flex:1;min-height:0}
+  .two.even{grid-template-columns:1fr 1fr}
+  .two.code-wide{grid-template-columns:1.28fr .72fr}
+  .stack{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .explain{font-size:17px;line-height:1.36;color:var(--ink-2);margin:-4px 0 12px;max-width:1120px}
+  .takeaway{margin-top:auto;border-left:4px solid var(--coral);padding:11px 0 4px 14px;font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+  .outbox{background:#F1EEE6;border:1.5px solid var(--line);border-radius:9px;padding:10px 14px;font-family:var(--mono);font-size:14px;line-height:1.42;white-space:pre-wrap;color:var(--ink-2)}
+  .filelabel{font:600 12px/1.3 var(--mono);color:var(--muted);letter-spacing:.03em;margin:0 0 6px}
+  table{border-collapse:collapse;width:100%;font-size:16px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+  td code{font-size:.92em;background:var(--paper-2);padding:2px 6px;border-radius:4px}
+  .panel{border:1.5px solid var(--line);border-radius:9px;padding:12px 14px;background:#fff}
+  .panel.badp{border-color:#E3B7AA}
+  .panel.okp{border-color:#BFD4C6}
+  ul.tight{margin:0;padding-left:22px}
+  ul.tight li{font-size:16px;line-height:1.38;margin-bottom:8px}
+  .sum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+  .sum li{font-size:21px;font-weight:650;letter-spacing:-.01em;padding-left:28px;position:relative;line-height:1.32}
+  .sum li::before{content:"";position:absolute;left:0;top:.58em;width:13px;height:3px;background:var(--coral)}
+  #bar{position:fixed;left:0;bottom:0;height:3px;background:var(--coral);width:0;transition:width .18s ease;z-index:20}
+  #count{position:absolute;right:20px;bottom:14px;font:600 12px/1 var(--mono);color:#8A93A3;letter-spacing:.04em;z-index:6}
+  #notes{position:fixed;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:#0E1218;color:#D7DCE4;padding:16px 22px 26px;font:15px/1.55 var(--sans);display:none;z-index:30;border-top:2px solid var(--coral)}
+  #notes.show{display:block}
+  #notes h4{margin:0 0 6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral)}
+  .notes{display:none}
+  @media print{
+    html,body{overflow:visible;background:#fff}
+    #viewport{position:static;display:block}
+    #stage{width:auto;height:auto;transform:none!important;box-shadow:none;border-radius:0}
+    .slide{display:flex!important;position:relative;inset:auto;width:1280px;height:720px;page-break-after:always}
+    #bar,#notes{display:none!important}
+    @page{size:1280px 720px;margin:0}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<section class="slide dark cover active">
+<p class="kicker">OOPJ · Vježbe 13</p>
+<h1>EF Core i slojevi aplikacije</h1>
+<p class="sub">Od modela do baze: evidencija medicinskog tima</p>
+<div class="squares"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Plan</p>
+<h2>Šta danas gradimo</h2>
+<p class="explain">Primjer evidencije medicinskog tima spaja klase, delegate, nullable, bazu, repozitorije, servis i LINQ.</p>
+<div class="two even">
+<div class="panel"><p class="small"><strong>Dijelovi zadatka</strong></p><ul class="tight"><li>Model: <code>Osoba</code>, <code>Doktor</code>, <code>MedicinskaSestra</code></li><li>Custom delegate za ispis sestre</li><li>EF Core: <code>AppDbContext</code>, SQLite, migracija</li><li>Generički <code>IRepository&lt;T&gt;</code> i dva repozitorija</li><li>Servis: validacija, cache, dodjela, LINQ</li><li>Generička <code>Evidencija&lt;T&gt;</code></li></ul></div>
+<div class="panel okp"><p class="small"><strong>Tok rada</strong></p><ul class="tight"><li>1. Modeli i delegate</li><li>2. <code>AppDbContext</code> + SQLite</li><li>3. Migracija <code>InitialCreate</code></li><li>4. Repozitoriji i DI registracija</li><li>5. <code>AppService</code> i LINQ</li><li>6. <code>Program.cs</code> i pokretanje</li></ul></div>
+</div>
+<div class="takeaway">Svaki sloj zavisi samo od sloja ispod sebe.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Model sloj</p>
+<h2>Osoba, Doktor i MedicinskaSestra</h2>
+<p class="explain">Prvo model, bez baze. Apstraktna klasa drži zajednička polja, a izvedene klase dodaju svoja. Upitnik znači da polje smije biti <code>null</code>.</p>
+<div class="two code-wide">
+<div><p class="filelabel">Models/ (dijelovi)</p>
+<pre>public abstract class Osoba
+{
+    public int Id { get; set; }
+    public string Ime { get; set; } = "";
+}
+public class Doktor : Osoba
+{
+    public string Specijalizacija { get; set; } = "";
+    public int? GodineIskustva { get; set; }
+
+    public (string Specijalizacija, int? GodineIskustva) VratiInfo()
+        =&gt; (Specijalizacija, GodineIskustva);
+}
+public class MedicinskaSestra : Osoba
+{
+    public string Odjel { get; set; } = "";
+    public string? Email { get; set; }
+    public int? DoktorId { get; set; }
+}</pre></div>
+<div class="stack"><p class="small"><code>int?</code> znači da godine iskustva smiju izostati. <code>string?</code> znači da email smije biti <code>null</code>.</p><p class="small"><code>DoktorId == null</code> znači da sestra nije dodijeljena nijednom doktoru.</p><p class="small">Metoda <code>VratiInfo</code> vraća tuple sa dvije vrijednosti, bez posebne klase.</p></div>
+</div>
+<div class="takeaway">Model ne zna za bazu. Model samo opisuje podatke.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Delegat</p>
+<h2>Custom delegate za ispis sestre</h2>
+<p class="explain">U primjeru koristimo vlastiti delegate, ne <code>Func&lt;&gt;</code>. Delegat je tip koji drži metodu. Klasa sestre ne zna kako se ispisuje, pa format možemo mijenjati bez izmjene klase.</p>
+<div class="two">
+<div><p class="filelabel">Program.cs (izvod)</p>
+<pre>public delegate string SestraFormatter(
+    MedicinskaSestra s);
+
+SestraFormatter format = s =&gt;
+    $"{s.Ime} ({s.Odjel})";
+
+foreach (var s in sestre)
+    Console.WriteLine(format(s));</pre></div>
+<div class="stack"><p class="small"><strong>Prvi red</strong> je novi tip: metoda prima sestru i vraća string.</p><p class="small"><strong>Drugi red</strong> pravi delegate i u njega stavlja lambdu.</p><p class="small"><strong>Treći red</strong> zove tu metodu preko delegata.</p><p class="small">Ako promijenimo format, mijenjamo samo lambdu. Klasa <code>MedicinskaSestra</code> ostaje ista.</p></div>
+</div>
+<div class="takeaway">Delegat razdvaja podatak od načina ispisa.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">EF Core</p>
+<h2>AppDbContext i SQLite</h2>
+<p class="explain"><code>DbContext</code> je veza prema bazi. <code>DbSet&lt;T&gt;</code> predstavlja tabelu. SQLite je baza u jednom fajlu. Tabele se prave migracijom, ne ručnim SQL-om.</p>
+<div class="two">
+<div><p class="filelabel">Data/AppDbContext.cs</p>
+<pre>using Microsoft.EntityFrameworkCore;
+
+public class AppDbContext : DbContext
+{
+    public DbSet&lt;Doktor&gt; Doktori =&gt; Set&lt;Doktor&gt;();
+    public DbSet&lt;MedicinskaSestra&gt; MedicinskeSestre
+        =&gt; Set&lt;MedicinskaSestra&gt;();
+
+    protected override void OnConfiguring(
+        DbContextOptionsBuilder options)
+        =&gt; options.UseSqlite("Data Source=evidencija.db");
+}</pre></div>
+<div class="stack"><p class="small"><strong>DbSet</strong> je tabela u kodu. <code>Doktori</code> i <code>MedicinskeSestre</code> postaju tabele.</p><p class="small"><strong>UseSqlite</strong> kaže gdje je baza. Fajl <code>evidencija.db</code> se pravi sam.</p><p class="small">Migracija je C# skripta koja opisuje promjenu šeme baze.</p><div class="outbox">dotnet ef migrations add InitialCreate
+dotnet ef database update</div></div>
+</div>
+<div class="takeaway">DbContext povezuje klase sa tabelama. Migracija pravi ili mijenja bazu.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Repozitorij</p>
+<h2>Generički IRepository&lt;T&gt;</h2>
+<p class="explain">Repozitorij skriva EF Core od servisa. Servis ne piše <code>_db.Doktori.Add</code>, nego zove <code>Add</code>. Isti interfejs radi za doktore i sestre.</p>
+<div class="two">
+<div><p class="filelabel">Repositories/ (izvod)</p>
+<pre>public interface IRepository&lt;T&gt; where T : class
+{
+    T? GetById(int id);
+    List&lt;T&gt; GetAll();
+    void Add(T entity);
+    void Update(T entity);
+    void Delete(T entity);
+}
+
+public class DoktorRepository : IRepository&lt;Doktor&gt;
+{
+    private readonly AppDbContext _db;
+    public DoktorRepository(AppDbContext db) =&gt; _db = db;
+
+    public List&lt;Doktor&gt; GetAll() =&gt; _db.Doktori.ToList();
+    public void Add(Doktor d)
+    { _db.Doktori.Add(d); _db.SaveChanges(); }
+}</pre></div>
+<div class="stack"><p class="small"><code>IRepository&lt;T&gt;</code> je ugovor. Svaka klasa koja ga implementira mora imati pet metoda.</p><p class="small"><code>DoktorRepository</code> radi nad tabelom <code>Doktori</code>. <code>MedicinskaSestraRepository</code> je ista priča nad tabelom sestara.</p><p class="small"><code>SaveChanges()</code> upisuje promjenu u bazu.</p></div>
+</div>
+<div class="takeaway">Servis zna šta mu treba. Repozitorij zna kako se to čita iz baze.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">DI kontejner</p>
+<h2>Registracija u Program.cs</h2>
+<p class="explain">Program ne pravi servis ručno. Registrujemo interfejs i klasu, pa kontejner pravi objekat i ubaci zavisnosti kroz konstruktor.</p>
+<div class="two">
+<div><p class="filelabel">Program.cs (izvod)</p>
+<pre>var services = new ServiceCollection();
+
+services.AddDbContext&lt;AppDbContext&gt;();
+services.AddScoped&lt;IRepository&lt;Doktor&gt;, DoktorRepository&gt;();
+services.AddScoped&lt;IRepository&lt;MedicinskaSestra&gt;,
+    MedicinskaSestraRepository&gt;();
+services.AddScoped&lt;IAppService, AppService&gt;();
+
+var sp = services.BuildServiceProvider();</pre></div>
+<div class="stack"><p class="small"><code>ServiceCollection</code> je kontejner registracija.</p><p class="small"><code>AddDbContext</code> registruje bazu.</p><p class="small"><code>AddScoped</code> pravi jednu instancu za jedan scope. Program pravi scope i traži <code>IAppService</code>.</p><p class="small"><code>BuildServiceProvider()</code> gradi kontejner.</p></div>
+</div>
+<div class="takeaway">Registracija povezuje interfejs sa konkretnom klasom.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Servis i cache</p>
+<h2>AppService: cache doktora</h2>
+<p class="explain">Servis je mozak aplikacije. Cache je <code>Dictionary&lt;int, Doktor&gt;</code> da provjera doktora bude brza. Puni se jednom, u konstruktoru, iz baze.</p>
+<div class="two code-wide">
+<div><p class="filelabel">Services/AppService.cs (izvod)</p>
+<pre>public class AppService : IAppService
+{
+    private readonly IRepository&lt;Doktor&gt; _doktori;
+    private readonly IRepository&lt;MedicinskaSestra&gt; _sestre;
+    private readonly Dictionary&lt;int, Doktor&gt; _cache = new();
+
+    public AppService(IRepository&lt;Doktor&gt; doktori,
+        IRepository&lt;MedicinskaSestra&gt; sestre)
+    {
+        _doktori = doktori;
+        _sestre = sestre;
+        foreach (var d in _doktori.GetAll())
+            _cache[d.Id] = d;
+    }
+}</pre></div>
+<div class="stack"><p class="small">Konstruktor dobija dva repozitorija kroz DI.</p><p class="small">Petlja učitava sve doktore iz baze i stavlja ih u cache po <code>Id</code>.</p><p class="small">Kada dodamo novog doktora, moramo ga dodati i u bazu i u cache.</p></div>
+</div>
+<div class="takeaway">Cache se puni iz baze. Kasnije provjere doktora čitaju cache.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Servis i pravila</p>
+<h2>Dodjela sestre doktoru</h2>
+<p class="explain">Dodjela je glavna poslovna operacija. Servis provjeri da doktor i sestra postoje, a zatim upiše novi <code>DoktorId</code>. Ako sestra već ima doktora, ovo je reassignment.</p>
+<div class="two">
+<div><p class="filelabel">Services/AppService.cs (izvod)</p>
+<pre>public void DodijeliSestruDoktoru(
+    int sestraId, int doktorId)
+{
+    if (!_cache.ContainsKey(doktorId))
+        throw new ArgumentException("Doktor ne postoji.");
+
+    var s = _sestre.GetById(sestraId)
+        ?? throw new ArgumentException("Sestra ne postoji.");
+
+    s.DoktorId = doktorId;
+    _sestre.Update(s);
+}</pre></div>
+<div class="stack"><p class="small">Prva provjera koristi cache. Ako doktora nema u cache-u, baca se izuzetak.</p><p class="small">Druga provjera traži sestru u bazi. Ako je nema, baca se izuzetak.</p><p class="small">Nova dodjela samo promijeni <code>DoktorId</code> i sačuva. Zato reassignment radi bez posebne grane.</p></div>
+</div>
+<div class="takeaway">Servis provjeri postojanje, a repozitorij čuva promjenu.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">LINQ</p>
+<h2>Tri LINQ upita iz zadatka</h2>
+<p class="explain">Ovo su tri upita koja servis nudi. Ključ za nedodijeljene je <code>0</code>, a <code>null</code> iskustvo tretiramo kao <code>0</code>.</p>
+<div class="two code-wide">
+<div><p class="filelabel">Services/AppService.cs (izvod)</p>
+<pre>// 1. grupe sestara po doktoru, 0 = nedodijeljene
+var grupe = _sestre.GetAll()
+    .GroupBy(s =&gt; s.DoktorId ?? 0)
+    .ToDictionary(g =&gt; g.Key, g =&gt; g.ToList());
+
+// 2. doktor sa najvise iskustva, null = 0
+var najbolji = _doktori.GetAll()
+    .OrderByDescending(d =&gt; d.GodineIskustva ?? 0)
+    .FirstOrDefault();
+
+// 3. nedodijeljene sestre
+var nedodijeljene = _sestre.GetAll()
+    .Where(s =&gt; s.DoktorId == null)
+    .ToList();</pre></div>
+<div class="stack"><p class="small"><code>GroupBy</code> pravi grupe po ključu. <code>ToDictionary</code> pretvara grupe u rječnik.</p><p class="small"><code>OrderByDescending</code> sortira od najvećeg ka najmanjem. <code>FirstOrDefault</code> uzima prvog, ili <code>null</code> ako nema nikoga.</p><p class="small"><code>Where</code> filtrira, a <code>ToList</code> pravi listu.</p></div>
+</div>
+<div class="takeaway">LINQ ne mijenja podatke. LINQ samo pita bazu ili listu šta želi.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Generika i delegate</p>
+<h2>Evidencija&lt;T&gt; i ispis</h2>
+<p class="explain">Generička klasa radi za bilo koji tip. Delegat se koristi za ispis sestara, pa se format može promijeniti bez izmjene klase sestre.</p>
+<div class="two">
+<div><p class="filelabel">Utils/Evidencija.cs i Program.cs (izvod)</p>
+<pre>public class Evidencija&lt;T&gt;
+{
+    private readonly List&lt;T&gt; _items = new();
+    public void Dodaj(T obj) =&gt; _items.Add(obj);
+    public List&lt;T&gt; DohvatiSve() =&gt; _items.ToList();
+}
+
+var evidencija = new Evidencija&lt;MedicinskaSestra&gt;();
+evidencija.Dodaj(new MedicinskaSestra
+    { Ime = "Ajna", Odjel = "Interna" });
+
+SestraFormatter format = s =&gt; $"{s.Ime} ({s.Odjel})";
+foreach (var s in evidencija.DohvatiSve())
+    Console.WriteLine(format(s));</pre></div>
+<div class="stack"><p class="small"><code>Evidencija&lt;T&gt;</code> ne zna koji je tip unutra. Radi i za doktore i za sestre.</p><p class="small"><code>DohvatiSve()</code> vraća kopiju liste, ne unutrašnju listu.</p><p class="small">Delegat <code>format</code> odlučuje kako se sestra ispisuje.</p></div>
+</div>
+<div class="takeaway">Generika čuva kod od dupliranja. Delegat čuva ispis od tvrdog koda.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Pokretanje</p>
+<h2>Kako Program.cs koristi slojeve</h2>
+<p class="explain">Program prvo napravi scope, primijeni migraciju i očisti bazu. Zatim traži <code>IAppService</code> i zove metode. Ako DI registracija nije tačna, program puca prije prvog poziva.</p>
+<div class="two">
+<div><p class="filelabel">Program.cs (izvod)</p>
+<pre>using (var scope = sp.CreateScope())
+{
+    var db = scope.ServiceProvider
+        .GetRequiredService&lt;AppDbContext&gt;();
+    db.Database.Migrate();
+    db.MedicinskeSestre.RemoveRange(db.MedicinskeSestre);
+    db.Doktori.RemoveRange(db.Doktori);
+    db.SaveChanges();
+}
+
+using var appScope = sp.CreateScope();
+var app = appScope.ServiceProvider.GetRequiredService&lt;IAppService&gt;();</pre></div>
+<div class="stack"><p class="small">Scope je jedna radna jedinica. U njemu dobijamo <code>DbContext</code> iz kontejnera.</p><p class="small"><code>Database.Migrate()</code> primijeni migraciju i pravi bazu.</p><p class="small"><code>RemoveRange</code> briše stare redove da primjer krene od nule.</p><p class="small">Na kraju program traži <code>IAppService</code> i pokreće provjere.</p></div>
+</div>
+<div class="takeaway">Ako registracija ili migracija padne, servis se ne može ni pokrenuti.</div>
+
+</section>
+
+<section class="slide">
+<p class="kicker">Sažetak</p>
+<h2>Šta treba da zapamtite</h2>
+<ul class="sum"><li>Model je apstraktna klasa, izvedene klase, nullable polja i tuple metoda.</li><li>Delegat je vlastiti tip koji drži metodu. Klasa ne zna kako se ispisuje.</li><li><code>AppDbContext</code> ima <code>DbSet</code> i SQLite. Migracija pravi bazu.</li><li><code>IRepository&lt;T&gt;</code> skriva EF Core. DI povezuje interfejs i klasu.</li><li><code>AppService</code> drži pravila, cache i LINQ upite.</li><li><code>Evidencija&lt;T&gt;</code> je generička. Delegat koristimo za ispis.</li></ul>
+<div class="takeaway">Vježba: dodati entitet Smjena sa kapacitetom i još jedan LINQ upit.</div>
+
+</section>
+</div><div id="count"></div></div>
+<div id="bar"></div>
+<div id="notes"><h4>Notes</h4><div id="notes-body"></div></div>
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const bar=document.getElementById('bar');
+  const notes=document.getElementById('notes');
+  const count=document.getElementById('count');
+  const notesBody=document.getElementById('notes-body');
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    bar.style.width=`${((i+1)/slides.length)*100}%`;
+    count.textContent=`${i+1} / ${slides.length}`;
+    const note=slides[i].querySelector('.notes');
+    notesBody.textContent=note?note.textContent.trim():'';
+    try{localStorage.setItem('oopj13-slide',String(i));}catch(e){}
+  }
+  function fit(){
+    const stage=document.getElementById('stage');
+    const s=Math.min(window.innerWidth/1280,window.innerHeight/720);
+    stage.style.transform=`scale(${s})`;
+  }
+  document.addEventListener('keydown',(e)=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();show(i+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();show(i-1);}
+    else if(e.key==='Home'){e.preventDefault();show(0);}
+    else if(e.key==='End'){e.preventDefault();show(slides.length-1);}
+    else if(e.key.toLowerCase()==='n'){notes.classList.toggle('show');}
+    else if(e.key.toLowerCase()==='f'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    else if(e.key.toLowerCase()==='p'){window.print();}
+  });
+  window.addEventListener('resize',fit);
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function highlight(pre){
+    const code=pre.textContent;
+    const re=/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:public|private|protected|static|void|class|interface|delegate|event|new|return|var|int|string|bool|decimal|double|operator|override|virtual|abstract|base|this|as|is|out|if|else|for|foreach|in|true|false|null|readonly|using|try|catch|finally|when|throw|checked|get|set|yield|record|struct|enum|switch|case|while|break|default|required|nameof|typeof|not|and|or|init|value|ref|params|async|await|sealed|partial|namespace|continue|do|goto|lock|object|long|char|float|byte|short|uint|ulong|ushort|sbyte)\b|\b[A-Z][A-Za-z0-9_]*\b)/g;
+    let out='',last=0,m;
+    while((m=re.exec(code))){
+      out+=esc(code.slice(last,m.index));
+      const t=m[0];
+      if(t.startsWith('//')) out+=`<span class="cm">${esc(t)}</span>`;
+      else if(t.startsWith('"')) out+=`<span class="str">${esc(t)}</span>`;
+      else if(/^[A-Z]/.test(t)) out+=`<span class="typ">${esc(t)}</span>`;
+      else out+=`<span class="kw">${esc(t)}</span>`;
+      last=m.index+t.length;
+    }
+    out+=esc(code.slice(last));
+    pre.innerHTML=out;
+  }
+  document.querySelectorAll('pre').forEach(highlight);
+  fit();
+  const qs=new URLSearchParams(location.search);
+  let start=0;
+  if(qs.has('slide'))start=Math.max(0,(parseInt(qs.get('slide'),10)||1)-1);
+  else{try{start=parseInt(localStorage.getItem('oopj13-slide')||'0',10)||0;}catch(e){}}
+  show(start);
+</script>
+</body>
+</html>

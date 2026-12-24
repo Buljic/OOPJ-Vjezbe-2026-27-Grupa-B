@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OOPJ 12-15 - Iteratori, nullable, zapisi i obrasci</title>
+<title>OOPJ 12 - Iteratori, nullable, zapisi i obrasci</title>
 <style>
   :root{
     --ink:#232A36; --ink-2:#2E3644; --paper:#F7F4EF; --paper-2:#EFEAE2;
@@ -76,7 +76,7 @@
 <div id="viewport"><div id="stage">
 
 <section class="slide dark cover active">
-<p class="kicker">OOPJ · Vježbe 12-15</p>
+<p class="kicker">OOPJ · Vježbe 12</p>
 <h1>Iteratori, nullable,<br>zapisi i obrasci</h1>
 <p class="small" style="margin-top:18px;max-width:900px;color:#C9D0DB">Enumeratori i iteratori · Nullable tipovi · Metode proširenja, n-torke i zapisi · Obrasci, atributi i refleksija</p>
 <div class="squares"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -87,19 +87,21 @@
 <section class="slide">
 <p class="kicker">Iteratori · Problem</p>
 <h2>foreach ne radi na našoj klasi</h2>
-<p class="explain">Petlja <code>foreach</code> do sada je radila nad nizovima i listama. Ako je upotrijebimo nad našom klasom koja nema metodu <code>GetEnumerator()</code>, program se ne može kompajlirati.</p><div class="two">
-<div><p class="filelabel">prije: ne kompajlira se</p>
-<pre>var semestar = new Semestar();
-foreach (int sedmica in semestar)   // CS1579
-{
-    Console.Write($"{sedmica} ");
-}
-
+<p class="explain">Do sada je <code>foreach</code> radio nad nizovima i listama. Naša klasa <code>Semestar</code> nema metodu koju <code>foreach</code> traži, pa se program ne može kompajlirati.</p><div class="two">
+<div><p class="filelabel">Program.cs (dijelovi)</p>
+<pre>// --- kontekst: naša klasa ---
 class Semestar
 {
-    public int BrojSedmica =&gt; 15;   // bez GetEnumerator
+    public int BrojSedmica =&gt; 15;
+}
+// ------------------------------------------------------------
+// --- ono što pokušavamo ---
+var semestar = new Semestar();
+foreach (int sedmica in semestar)   // greška pri kompajliranju
+{
+    Console.Write($"{sedmica} ");
 }</pre></div>
-<div class="stack"><p class="small"><strong>Poruka kompajlera</strong> <code>CS1579</code> kaže da <code>Semestar</code> nema javnu metodu <code>GetEnumerator()</code>.</p><p class="small">Kompajler ne traži interfejs. Traži metodu tačno po tom imenu.</p><p class="small">Zašto? <code>foreach</code> mora znati odakle da počne, kako da pređe na sljedeći element i kako da pročita element na kojem je stao.</p><p class="small">Ta tri zahtjeva su na sljedećem slajdu.</p></div>
+<div class="stack"><p class="small"><strong>Poruka kompajlera</strong> <code>CS1579</code> kaže da <code>Semestar</code> nema javnu metodu <code>GetEnumerator()</code>.</p><p class="small">Kompajler ne traži interfejs. Traži javnu metodu tačno po tom imenu.</p><p class="small"><strong>Zašto?</strong> <code>foreach</code> mora znati odakle da počne, kako da pređe na sljedeći element i kako da pročita element na kojem je stao. Ta tri zahtjeva su na sljedećem slajdu.</p></div>
 </div>
 <div class="takeaway">Bez metode GetEnumerator() foreach ne može proći kroz našu klasu.</div>
 
@@ -108,26 +110,24 @@ class Semestar
 <section class="slide">
 <p class="kicker">Iteratori · Tri člana</p>
 <h2>Šta foreach traži: tri člana</h2>
-<p class="explain">Kada klasa ima ova tri člana sa tačno ovim imenima, <code>foreach</code> radi nad njom. Taj dogovor o imenima zovemo <strong>obrazac</strong> (eng. <em>pattern</em>). To nije interfejs: klasa ne mora naslijediti ništa, samo mora imati članove ovog oblika.</p><div class="two">
-<div><p class="filelabel">01-ForeachObrazac/Program.cs (izvod)</p>
-<pre>var semestar = new Semestar();
-foreach (int sedmica in semestar)
-    Console.Write($"{sedmica} ");
-
+<p class="explain">Da bi <code>foreach</code> radio sa klasom <code>Semestar</code>, klasa mora imati javnu metodu <code>GetEnumerator()</code> koja vraća objekat sa metodom <code>MoveNext()</code> i svojstvom <code>Current</code>. Taj dogovor o imenima zovemo <strong>obrazac</strong> (eng. <em>pattern</em>). To nije interfejs: klasa ne mora naslijediti ništa.</p><div class="two">
+<div><p class="filelabel">01-ForeachObrazac/Program.cs (dijelovi)</p>
+<pre>// --- kontekst: klasa i njen enumerator ---
 class Semestar
-{
-    public SemestarEnumerator GetEnumerator() =&gt; new();
-}
+{ public SemestarEnumerator GetEnumerator() =&gt; new(); }
 class SemestarEnumerator
 {
-    private int _trenutna;        // 0 prije prvog
-    public int Current =&gt; _trenutna;   // tekuci element
-    public bool MoveNext()
-    { _trenutna++; return _trenutna &lt;= 15; }
-}</pre><p class="filelabel" style="margin-top:8px">Ispis</p><div class="outbox">1 2 3 4 5 6 7 8 9 10 11 12 13 14 15</div></div>
-<div class="stack"><table><tr><th>Član</th><th>Šta radi</th></tr><tr><td><code>GetEnumerator()</code></td><td>vraća novi <strong>enumerator</strong>: objekat koji pamti poziciju u kolekciji</td></tr><tr><td><code>MoveNext()</code></td><td>pomjeri kursor na sljedeći element. Vraća <code>true</code> ako element postoji, <code>false</code> kad prođemo kraj</td></tr><tr><td><code>Current</code></td><td>svojstvo koje vraća element na kojem kursor trenutno stoji</td></tr></table><p class="small" style="margin-top:8px"><strong>Enumerator</strong> je mali pomoćni objekat. Pravi ga <code>GetEnumerator()</code>, a <code>foreach</code> nad njim radi: prvo <code>MoveNext()</code>, pa pročita <code>Current</code>.</p></div>
+    private int _i;                  // 0 prije prvog
+    public int Current =&gt; _i;        // tekuci element
+    public bool MoveNext() { _i++; return _i &lt;= 15; }
+}
+// ------------------------------------------------------------
+var semestar = new Semestar();
+foreach (int sedmica in semestar)
+    Console.Write($"{sedmica} ");</pre><p class="filelabel" style="margin-top:8px">Ispis</p><div class="outbox">1 2 3 4 5 6 7 8 9 10 11 12 13 14 15</div></div>
+<div class="stack"><table><tr><th>Član</th><th>Šta radi</th></tr><tr><td><code>GetEnumerator()</code></td><td>vraća novi <strong>enumerator</strong>: objekat koji pamti poziciju u kolekciji</td></tr><tr><td><code>MoveNext()</code></td><td>pomjeri kursor na sljedeći element. Vraća <code>true</code> ako element postoji, <code>false</code> kad prođemo kraj</td></tr><tr><td><code>Current</code></td><td>svojstvo koje vraća element na kojem kursor trenutno stoji</td></tr></table><p class="small" style="margin-top:8px"><strong>Enumerator</strong> je mali pomoćni objekat. Pravi ga <code>GetEnumerator()</code>, pomjera ga <code>MoveNext()</code>, a element čitamo iz <code>Current</code>.</p></div>
 </div>
-<div class="takeaway">foreach radi čim klasa ima tri člana: GetEnumerator, MoveNext i Current.</div>
+<div class="takeaway">Klasa može koristiti foreach kada ima GetEnumerator, MoveNext i Current.</div>
 
 </section>
 
@@ -160,7 +160,7 @@ Console.WriteLine();</pre></div>
 <pre>List&lt;int&gt; ocjene = [8, 9, 10, 7];   // kraci zapis za novu listu
 double prosjek = ocjene.Average();   // svaka sekvenca brojeva
 Console.WriteLine($"Prosjek: {prosjek:F2}");</pre><table style="margin-top:10px"><tr><th>Tip</th><th>Šta propisuje</th></tr><tr><td><code>IEnumerable&lt;T&gt;</code></td><td><code>GetEnumerator()</code>: vraća kursor za novi prolazak</td></tr><tr><td><code>IEnumerator&lt;T&gt;</code></td><td><code>Current</code>, <code>MoveNext()</code>, <code>Dispose()</code>: jedan kursor</td></tr></table></div>
-<div class="stack"><p class="small"><strong>Zašto interfejs ako obrazac radi i bez njega?</strong> Obrazac nije tip, pa ga ne možemo napisati kao tip parametra. Interfejs jeste tip. Metoda <code>Average</code> je napisana nad <code>IEnumerable&lt;int&gt;</code>, pa radi za svaku sekvencu brojeva.</p><div class="outbox">Prosjek: 8.50</div><p class="small">Jedna sekvenca smije dati više nezavisnih kursora. Svaki <code>foreach</code> pravi svoj novi enumerator kroz <code>GetEnumerator()</code>.</p></div>
+<div class="stack"><p class="small"><strong>Zašto interfejs ako obrazac radi i bez njega?</strong> Obrazac nije tip, pa ga ne možemo napisati kao tip parametra. Interfejs jeste tip. Metoda <code>Average</code> je napisana nad <code>IEnumerable&lt;int&gt;</code>, pa radi za svaku sekvencu brojeva.</p><div class="outbox">Prosjek: 8.50</div><p class="small">Jedna sekvenca smije dati više nezavisnih kursora. Svaki <code>foreach</code> pravi svoj novi enumerator kroz <code>GetEnumerator()</code>. U Javi se ova dva interfejsa zovu <code>Iterable</code> i <code>Iterator</code>.</p></div>
 </div>
 <div class="takeaway">IEnumerable&lt;T&gt; je ugovor za sekvencu, IEnumerator&lt;T&gt; za jedan kursor kroz nju.</div>
 
@@ -169,15 +169,11 @@ Console.WriteLine($"Prosjek: {prosjek:F2}");</pre><table style="margin-top:10px"
 <section class="slide">
 <p class="kicker">Iteratori · yield return</p>
 <h2>yield return: daj element i stani</h2>
-<p class="explain"><code>yield</code> na engleskom znači „dati“ ili „ustupiti“. U metodi, <code>yield return x</code> kaže: <strong>vrati x, ali nemoj završiti metodu. Stani ovdje i sačekaj.</strong> Kada <code>foreach</code> zatraži sljedeći element, metoda nastavi tačno od te linije. Zato metoda daje elemente jedan po jedan. Zovemo je <strong>iterator</strong>.</p><div class="two">
-<div><p class="filelabel">03-Yield/Program.cs</p>
+<p class="explain">Prije <code>yield</code>-a, istu sekvencu pišemo ručno: klasa, polje za poziciju, <code>MoveNext()</code> i <code>Current</code>, oko 30 linija. <code>yield return x</code> znači: <strong>vrati x i stani. Metoda se ne završava.</strong> Kada <code>foreach</code> zatraži sljedeći element, metoda nastavi od iste linije. Takvu metodu zovemo <strong>iterator</strong>.</p><div class="two">
+<div><p class="filelabel">03-Yield/Program.cs (dijelovi)</p>
 <pre>using System.Collections;
 
-var ocjene = new IndeksOcjena([8, 9, 10, 7]);
-foreach (int o in ocjene) Console.Write($"{o} ");
-Console.WriteLine();
-Console.WriteLine($"Prosjek: {ocjene.Average():F2}");
-
+// --- kontekst: klasa koja daje ocjene ---
 class IndeksOcjena : IEnumerable&lt;int&gt;
 {
     private readonly int[] ocjene;
@@ -188,7 +184,11 @@ class IndeksOcjena : IEnumerable&lt;int&gt;
         foreach (int o in ocjene) yield return o;
     }
     IEnumerator IEnumerable.GetEnumerator() =&gt; GetEnumerator();
-}</pre></div>
+}
+// ------------------------------------------------------------
+// --- upotreba ---
+var ocjene = new IndeksOcjena([8, 9, 10, 7]);
+foreach (int o in ocjene) Console.Write($"{o} ");</pre></div>
 <div class="stack"><p class="small"><strong>Tok za ocjene 8, 9, 10, 7:</strong></p>
 <ol class="tight">
 <li><code>foreach</code> zatraži prvi element. Metoda se pokrene i stigne do <code>yield return o</code> (<code>o = 8</code>).</li>
@@ -196,8 +196,7 @@ class IndeksOcjena : IEnumerable&lt;int&gt;
 <li>Sljedeći zahtjev nastavi od iste linije, sada sa <code>o = 9</code>.</li>
 <li>Kada elemenata nema, metoda završi.</li>
 </ol>
-<div class="outbox">8 9 10 7 
-Prosjek: 8.50</div>
+<div class="outbox">8 9 10 7</div>
 <p class="small"><strong>Ispod haube:</strong> kompajler sam napravi objekat koji pamti gdje je metoda stala, pa ne pišemo ručno <code>MoveNext</code> i <code>Current</code>. Drugi <code>GetEnumerator</code> je samo za stari negenerički <code>IEnumerable</code>.</p></div>
 </div>
 <div class="takeaway">yield return vrati jedan element i pauzira metodu. Sljedeći zahtjev nastavlja od iste linije.</div>
@@ -207,12 +206,12 @@ Prosjek: 8.50</div>
 <section class="slide">
 <p class="kicker">Iteratori · Kada se izvršava</p>
 <h2>Zamka: poziv iteratora ne izvršava tijelo</h2>
-<p class="explain">Kada napišemo <code>Rokovi()</code>, metoda se još ne izvršava. Poziv vrati objekat preko kojeg <code>foreach</code> tek kasnije traži elemente. Prvi zahtjev pokrene metodu i ona stane na prvom <code>yield return</code>. Svaki sljedeći zahtjev nastavi od te linije. Lokalne varijable ostaju sačuvane dok metoda čeka.</p><div class="two">
+<p class="explain">Poziv <code>Rokovi()</code> samo napravi objekat. Tijelo metode se još ne izvršava. Prvi zahtjev iz <code>foreach</code> pokrene metodu i ona stane na prvom <code>yield return</code>. Svaki sljedeći zahtjev nastavi od te linije.</p><div class="two">
 <div><p class="filelabel">04-Odgodjeno/Program.cs</p>
-<pre>IEnumerable&lt;string&gt; ispiti = Rokovi();
-Console.WriteLine("Iterator je pozvan, ali tijelo jos nije.");
+<pre>IEnumerable&lt;string&gt; rokovi = Rokovi();
+Console.WriteLine("Iterator je kreiran, tijelo jos nije.");
 
-foreach (string rok in ispiti)
+foreach (string rok in rokovi)
 {
     Console.WriteLine($" foreach je dobio: {rok}");
 }
@@ -220,23 +219,19 @@ Console.WriteLine("Kraj petlje.");
 
 static IEnumerable&lt;string&gt; Rokovi()
 {
-    Console.WriteLine("[start] tijelo iteratora pocinje");
+    Console.WriteLine("[start]");
     yield return "januarski";
-    Console.WriteLine("[nastavak] poslije prvog yield");
+    Console.WriteLine("[nastavak]");
     yield return "junski";
-    Console.WriteLine("[nastavak] poslije drugog yield");
-    yield return "septembarski";
-    Console.WriteLine("[kraj] tijelo iteratora zavrsava");
+    Console.WriteLine("[kraj]");
 }</pre></div>
-<div class="stack"><div class="outbox">Iterator je pozvan, ali tijelo jos nije.
-[start] tijelo iteratora pocinje
+<div class="stack"><div class="outbox">Iterator je kreiran, tijelo jos nije.
+[start]
  foreach je dobio: januarski
-[nastavak] poslije prvog yield
+[nastavak]
  foreach je dobio: junski
-[nastavak] poslije drugog yield
- foreach je dobio: septembarski
-[kraj] tijelo iteratora zavrsava
-Kraj petlje.</div><p class="small">Prije pokretanja: kada će se ispisati <code>[start]</code>?</p></div>
+[kraj]
+Kraj petlje.</div><p class="small">Pitanje prije pokretanja: kada će se ispisati <code>[start]</code>?</p></div>
 </div>
 <div class="takeaway">Iterator se izvršava u dijelovima, tek kada foreach traži element.</div>
 
@@ -245,7 +240,7 @@ Kraj petlje.</div><p class="small">Prije pokretanja: kada će se ispisati <code>
 <section class="slide">
 <p class="kicker">Iteratori · Kasna provjera</p>
 <h2>Provjera argumenta: greška stiže prekasno</h2>
-<p class="explain">Ako provjera stoji u tijelu iteratora, izuzetak se javi tek pri prvom <code>MoveNext()</code>. Rješenje: vanjska metoda provjeri argumente i vrati lokalnu funkciju koja je pravi iterator.</p><div class="two">
+<p class="explain">Zamisli metodu koja ponavlja tekst <code>puta</code> puta. Ako je <code>puta</code> negativan, želimo grešku odmah. Ali ako provjera stoji u tijelu iteratora, metoda se ne izvršava na poziv, pa greška stiže tek pri prvom elementu. Rješenje: vanjska metoda provjeri argument i vrati lokalnu iterator funkciju.</p><div class="two">
 <div><p class="filelabel">05-YieldBreakFinally/Program.cs (izvod)</p>
 <pre>static IEnumerable&lt;string&gt; PonoviKasno(string tekst, int puta)
 {
@@ -269,9 +264,9 @@ Poziv je prosao, tijelo jos nije.
 Izuzetak tek pri prolasku: puta
 
 Rana provjera:
-Izuzetak vec pri pozivu: puta</div><p class="small"><code>PonoviRano</code> nema <code>yield</code> u svom tijelu, pa je obična metoda: provjera se izvrši odmah, a lokalna funkcija preuzme dio koji se računa na zahtjev. Lokalna funkcija je metoda napisana unutar druge metode.</p></div>
+Izuzetak vec pri pozivu: puta</div><p class="small"><code>PonoviRano</code> nema <code>yield</code> u svom tijelu, pa je obična metoda. Zato se provjera izvrši odmah. Lokalna funkcija <code>PonoviLokalno</code> preuzima dio koji se računa na zahtjev. Lokalna funkcija je metoda napisana unutar druge metode.</p></div>
 </div>
-<div class="takeaway">Validacija koja mora biti odmah ne smije biti u tijelu iteratora.</div>
+<div class="takeaway">Provjera koja mora biti odmah ne smije biti u tijelu iteratora.</div>
 
 </section>
 
@@ -305,8 +300,8 @@ Kraj</div><ul class="tight" style="margin-top:8px"><li><code>yield break</code> 
 
 <section class="slide">
 <p class="kicker">Iteratori · Na zahtjev</p>
-<h2>Beskonačne sekvence i Take</h2>
-<p class="explain">Sekvenca nema kraja, a program ipak stane jer <code>Take(12)</code> uzme prvih 12 elemenata i prekine enumeraciju. Lista se ne pravi unaprijed, elementi nastaju jedan po jedan.</p><div class="two">
+<h2>Beskonačne sekvence: Take i SkipWhile</h2>
+<p class="explain">Neke sekvence nemaju kraj. Ne možemo ih prvo staviti u listu jer bi program trajao vječno. <code>Take(12)</code> traži prvih 12 elemenata i onda prekine. <code>SkipWhile</code> preskače elemente dok je uslov tačan, a onda propušta ostatak. Tako iz beskonačne sekvence uzmemo samo komad koji nam treba.</p><div class="two">
 <div><p class="filelabel">06-Beskonacna/Program.cs (izvod)</p>
 <pre>Console.WriteLine(string.Join(" ", Fibonacci().Take(12)));
 Console.WriteLine(string.Join(" ",
@@ -324,34 +319,31 @@ static IEnumerable&lt;long&gt; Fibonacci()
     }
 }</pre></div>
 <div class="stack"><div class="outbox">0 1 1 2 3 5 8 13 21 34 55 89
-144 233 377</div><p class="small"><code>SkipWhile</code> preskače dok je uslov tačan, <code>Take</code> uzima prva tri poslije toga. Oba su metode proširenja nad <code>IEnumerable&lt;long&gt;</code> i sama računaju na zahtjev.</p><p class="small">Zato <code>Fibonacci().First()</code> radi, a <code>Fibonacci().ToList()</code> nikad ne završi.</p><p class="small"><code>Take</code> i <code>SkipWhile</code> su gotove LINQ metode nad sekvencom (slajd 23).</p></div>
+144 233 377</div><p class="small"><code>Take</code> i <code>SkipWhile</code> su gotove LINQ metode nad sekvencom (slajd 23). One traže elemente jednog po jedan i same računaju na zahtjev.</p><p class="small"><code>Fibonacci().First()</code> radi jer traži samo prvi element. <code>Fibonacci().ToList()</code> nikad ne završi jer traži sve elemente.</p></div>
 </div>
-<div class="takeaway">Beskonačna sekvenca je bezopasna kada je Take ograniči.</div>
+<div class="takeaway">Take i SkipWhile uzimaju samo dio sekvence, pa je i beskonačna sekvenca bezopasna.</div>
 
 </section>
 
 <section class="slide">
 <p class="kicker">Iteratori · Lanac faza</p>
 <h2>Lanac iteratora: svaki element prolazi sve faze</h2>
-<div class="two">
+<p class="explain">Zamisli lanac: prvo se izbace bodovi ispod 55, zatim se ostatak pomnoži sa 10. Ako svaka faza pravi svoju listu, trošimo memoriju i čekamo da se završi cijela prva faza. Iterator ne pravi međuliste.</p><div class="two">
 <div><p class="filelabel">06-Beskonacna/Program.cs (izvod)</p>
 <pre>int[] bodovi = [45, 72, 88, 51, 93];
 var prolaz = Pomnozi(Filtriraj(bodovi, 55), 10);
 foreach (int b in prolaz) Console.WriteLine($" ispis: {b}");
-
 static IEnumerable&lt;int&gt; Filtriraj(
     IEnumerable&lt;int&gt; izvor, int min)
 {
-    foreach (int x in izvor)
-    {
+    foreach (int x in izvor) {
         Console.WriteLine($"filter provjerava {x}");
         if (x &gt;= min) yield return x;
     }
 }
 static IEnumerable&lt;int&gt; Pomnozi(IEnumerable&lt;int&gt; izvor, int k)
 {
-    foreach (int x in izvor)
-    {
+    foreach (int x in izvor) {
         Console.WriteLine($" mnozenje {x} * {k}");
         yield return x * k;
     }
@@ -366,41 +358,41 @@ filter provjerava 88
 filter provjerava 51
 filter provjerava 93
  mnozenje 93 * 10
- ispis: 930</div><p class="small">Element ne putuje kroz sve faze odjednom: filter propusti 72, množenje ga pretvori u 720, foreach ga ispiše, pa tek onda filter traži sljedeći. Sve faze rade u istom prolazu.</p></div>
+ ispis: 930</div><p class="small">Element ne prolazi sve faze odjednom. Filter propusti 72, množenje ga pretvori u 720, foreach ga ispiše, pa tek onda filter traži sljedeći. Zato nema međuliste.</p></div>
 </div>
-<div class="takeaway">Sve faze lanca rade u istom prolazu, element po element.</div>
+<div class="takeaway">Sve faze lanca rade u istom prolazu, element po element, bez međuliste.</div>
 
 </section>
 
 <section class="slide">
 <p class="kicker">Iteratori · Sažetak</p>
 <h2>Ključne stvari: iteratori</h2>
-<ul class="sum"><li><code>foreach</code> traži obrazac: <code>GetEnumerator</code>, <code>MoveNext</code>, <code>Current</code>. Interfejs nije obavezan.</li><li><code>IEnumerable&lt;T&gt;</code> je zajednički tip sekvence, <code>IEnumerator&lt;T&gt;</code> je kursor. Sekvenca smije imati više nezavisnih kursora.</li><li><code>yield return</code> vrati jedan element i stani. Metoda nastavlja od iste linije na sljedeći zahtjev.</li><li>Poziv iteratora ne izvršava tijelo. Tijelo krene tek na prvi zahtjev, a svaki sljedeći nastavlja iza prethodnog <code>yield return</code>.</li><li>Validacija ide u vanjsku metodu. <code>yield break</code> i <code>finally</code> rade i kada <code>foreach</code> prekine petlju.</li></ul>
+<ul class="sum"><li><code>foreach</code> traži obrazac: <code>GetEnumerator</code>, <code>MoveNext</code> i <code>Current</code>. Interfejs nije obavezan.</li><li><code>IEnumerable&lt;T&gt;</code> predstavlja sekvencu, a <code>IEnumerator&lt;T&gt;</code> jedan kursor kroz nju.</li><li><code>yield return</code> vraća jedan element i pauzira metodu. Sljedeći zahtjev nastavlja od iste linije.</li><li>Poziv iteratora ne izvršava tijelo. Tijelo krene tek kada <code>foreach</code> zatraži prvi element.</li><li>Validacija argumenta ide u vanjsku metodu. <code>yield break</code> i <code>finally</code> rade i kada <code>foreach</code> prekine petlju.</li></ul>
 
 
 </section>
 
 <section class="slide">
 <p class="kicker">Nullable · Zašto int?</p>
-<h2>Problem: vrijednost koja ne postoji</h2>
-<p class="explain">Vrijednosni tip <code>int</code> uvijek ima neku vrijednost. Nula je regularna ocjena. Za ispit koji još nije ocijenjen treba nam „nema vrijednosti“. <code>int?</code> je skraćenica za strukturu <code>Nullable&lt;int&gt;</code>, sa zastavicom <code>HasValue</code> i vrijednošću <code>Value</code>.</p><div class="two">
+<h2>Problem: kako označiti da ocjena ne postoji?</h2>
+<p class="explain">Običan <code>int</code> uvijek ima broj i ne može biti <code>null</code>. Ako student još nema ocjenu, ne možemo upisati 0 ni -1 jer su to moguće ocjene. Zato C# ima <code>int?</code>: to je <code>int</code> koji smije biti <code>null</code>. Upitnik znači: vrijednost smije izostati.</p><div class="two">
 <div><p class="filelabel">07-NullableVrijednosti/Program.cs (izvod)</p>
-<pre>int ocjena = 0;          // nula je ocjena, ne "nema ocjene"
-int? bodovi = null;      // nema vrijednosti
+<pre>int ocjena = 0;          // 0 je moguća ocjena
+int? bodovi = null;      // bodovi još nisu uneseni
+int? josBodova = 78;     // int? može imati običnu vrijednost
 
 Nullable&lt;int&gt; istiTip = 78;   // isti tip, duzi zapis
-
 Console.WriteLine(typeof(int?) == typeof(Nullable&lt;int&gt;));</pre></div>
-<div class="stack"><p class="small"><strong>Zašto ne samo -1 ili 0?</strong> Zato što su to regularne vrijednosti. Ako za „nema ocjene“ koristimo <code>-1</code>, svaki prosjek i svaka provjera moraju znati da <code>-1</code> znači nepoznato. Tip to ne čuva.</p><div class="outbox">True</div><p class="small">Parametar <code>T</code> u <code>Nullable&lt;T&gt;</code> mora biti vrijednosni tip koji sam nije nullable, pa <code>int??</code> ne postoji.</p></div>
+<div class="stack"><p class="small"><strong>Zašto ne -1 ili 0?</strong> Zato što su -1 i 0 moguće vrijednosti. Ako bismo njima označavali „nema ocjene“, svaki prosjek i svaka provjera morali bi znati da taj broj znači nepoznato.</p><div class="outbox">True</div><p class="small"><code>int?</code> nije referenca. To je struktura <code>Nullable&lt;int&gt;</code> sa <code>HasValue</code> i <code>Value</code>.</p></div>
 </div>
-<div class="takeaway">int? nije referenca: to je struktura Nullable&lt;T&gt; sa HasValue i Value.</div>
+<div class="takeaway">int? je int koji smije biti null. Upitnik znači da vrijednost može izostati.</div>
 
 </section>
 
 <section class="slide">
 <p class="kicker">Nullable · HasValue i Value</p>
 <h2>HasValue, Value i GetValueOrDefault</h2>
-<p class="explain">Tri člana odlučuju sve: <code>HasValue</code> kaže postoji li vrijednost, <code>Value</code> je čita i baca izuzetak ako je nema, a <code>GetValueOrDefault()</code> vraća vrijednost ili podrazumijevanu vrijednost tipa (ili zadati argument).</p><div class="two">
+<p class="explain"><code>int?</code> ima tri korisna člana. <code>HasValue</code> kaže ima li vrijednost. <code>Value</code> vraća vrijednost, ali baca <code>InvalidOperationException</code> ako je nema. <code>GetValueOrDefault()</code> vraća vrijednost ili 0. Postoji i verzija koja prima zadanu vrijednost, na primjer <code>GetValueOrDefault(5)</code>.</p><div class="two">
 <div><p class="filelabel">07-NullableVrijednosti/Program.cs (izvod)</p>
 <pre>int? ocjena = null;
 Nullable&lt;int&gt; bodovi = 78;
@@ -417,9 +409,9 @@ bodovi.HasValue = True
 bodovi.Value = 78
 0
 5
-9</div><p class="small"><strong>Konverzije.</strong> <code>T</code> u <code>T?</code> je implicitna (<code>int? ocjena = 9;</code>). <code>T?</code> u <code>T</code> je eksplicitna i ekvivalentna sa <code>.Value</code>: ako vrijednosti nema, baca izuzetak.</p></div>
+9</div><p class="small">Pretvaranje iz <code>int</code> u <code>int?</code> je automatsko. Pretvaranje iz <code>int?</code> u <code>int</code> je eksplicitno i radi kao <code>.Value</code>. Ako vrijednosti nema, baca izuzetak.</p></div>
 </div>
-<div class="takeaway">HasValue pita, Value traži i rizikuje izuzetak, GetValueOrDefault daje sigurnu vrijednost.</div>
+<div class="takeaway">HasValue pita, Value traži i može baciti izuzetak, GetValueOrDefault daje sigurnu vrijednost.</div>
 
 </section>
 
@@ -521,7 +513,7 @@ class Student
 </section>
 
 <section class="slide">
-<p class="kicker">Nullable · Upozorenja i !</p>
+<p class="kicker">Nullable · Dodatno: operator !</p>
 <h2>Operator !: vjeruj mi, nije null</h2>
 <p class="explain"><code>!</code> (null-forgiving) kaže kompajleru „vjeruj mi, nije null“. Ne mijenja program: ako pogriješimo, i dalje dobijamo <code>NullReferenceException</code>.</p><div class="two">
 <div><p class="filelabel">08-NullableReference/Program.cs (izvod)</p>
@@ -659,7 +651,7 @@ Gradovi:
 </section>
 
 <section class="slide">
-<p class="kicker">Metode proširenja · C# 14</p>
+<p class="kicker">Metode proširenja · Dodatno: C# 14</p>
 <h2>Blok extension u C# 14</h2>
 <p class="explain">Novi zapis: umjesto <code>this</code> na prvom parametru piše se blok <code>extension(Tip ime)</code>, a unutar njega članovi se pišu kao da su dio tipa. Time se mogu dodati svojstva, metode, indekseri, operatori, čak i statički članovi.</p><div class="two">
 <div><p class="filelabel">09-Prosirenja/Program.cs (izvod)</p>
@@ -685,7 +677,7 @@ False</div><p class="small">Blok može biti generički: <code>extension&lt;T&gt;
 <section class="slide">
 <p class="kicker">N-torke · Više vrijednosti</p>
 <h2>N-torke: više vrijednosti bez nove klase</h2>
-<p class="explain">N-torka spaja nekoliko vrijednosti u jednu, bez posebnog tipa. Iza nje stoji struktura <code>System.ValueTuple</code>. Najčešća upotreba: metoda koja vraća više podataka, čitljivija od <code>out</code> parametara.</p><div class="two">
+<p class="explain">N-torka (eng. <em>tuple</em>) spaja nekoliko vrijednosti u jednu, bez posebnog tipa. Iza nje stoji struktura <code>System.ValueTuple</code>. Najčešća upotreba: metoda koja vraća više podataka, čitljivija od <code>out</code> parametara.</p><div class="two">
 <div><p class="filelabel">10-NTorke/Program.cs (izvod)</p>
 <pre>var druga = (a: 3, b: 6);
 Console.WriteLine($"a je {druga.a}, b je {druga.b}.");
@@ -717,16 +709,8 @@ Granice su -9 i 100</div><p class="small">Polja su javna i promjenjiva (<code>It
 <p class="kicker">N-torke · Rastavljanje</p>
 <h2>Dekonstrukcija: rastavljanje na varijable</h2>
 <p class="explain">Dekonstrukcija rastavlja n-torku na zasebne varijable. Element koji ne treba zamjenjuje se odbacivanjem <code>_</code>. Svaki tip sa metodom <code>Deconstruct(out ...)</code> može se dekonstruisati, a ta metoda smije biti i metoda proširenja.</p><div class="two">
-<div><p class="filelabel">10-NTorke/Program.cs (izvod)</p>
-<pre>var student = ("Ajna", 9.5);   // sa prethodnog slajda
-var (i2, p2) = student;
-Console.WriteLine($"{i2} {p2}");
-int x = 1, y = 2;
-(x, y) = (y, x);                // zamjena bez pomocne
-Console.WriteLine($"x = {x}, y = {y}");
-var par = new Par(2, 5);
-var (prvi, drugi) = par;        // nasa metoda Deconstruct
-Console.WriteLine($"{prvi} {drugi}");
+<div><p class="filelabel">10-NTorke/Program.cs (dijelovi)</p>
+<pre>// --- kontekst: vlastita metoda Deconstruct ---
 class Par
 {
     public int A { get; }
@@ -734,7 +718,17 @@ class Par
     public Par(int a, int b) { A = a; B = b; }
     public void Deconstruct(out int a, out int b)
     { a = A; b = B; }
-}</pre></div>
+}
+// ------------------------------------------------------------
+var student = ("Ajna", 9.5);
+var (i2, p2) = student;
+Console.WriteLine($"{i2} {p2}");
+int x = 1, y = 2;
+(x, y) = (y, x);                // zamjena bez pomocne
+Console.WriteLine($"x = {x}, y = {y}");
+var par = new Par(2, 5);
+var (prvi, drugi) = par;        // nasa metoda Deconstruct
+Console.WriteLine($"{prvi} {drugi}");</pre></div>
 <div class="stack"><div class="outbox">Ajna 9.5
 x = 2, y = 1
 2 5</div><p class="small"><code>var (_, p) = student;</code> čita samo drugu vrijednost. U <code>foreach</code> se <code>KeyValuePair</code> dekonstruiše direktno: <code>foreach (var (kljuc, vrijednost) in rjecnik)</code>.</p></div>
@@ -747,8 +741,13 @@ x = 2, y = 1
 <p class="kicker">Zapisi · Šta je record</p>
 <h2>Zapis (record): tip za podatke</h2>
 <p class="explain">Za tip koji samo nosi podatke (student, ispit, red iz tabele) zanima nas sadržaj, a ne identitet. Jedna linija <code>record</code> generiše konstruktor, <code>init</code> svojstva, <code>ToString</code>, poređenje po sadržaju (<code>==</code>, <code>!=</code>, <code>Equals</code>) i <code>Deconstruct</code>.</p><div class="two">
-<div><p class="filelabel">11-Zapisi/Program.cs (izvod)</p>
-<pre>var s1 = new Student("Ajna", "Hodzic", "PF-1234");
+<div><p class="filelabel">11-Zapisi/Program.cs (dijelovi)</p>
+<pre>// --- kontekst: tip za podatke ---
+public record Student(
+    string Ime, string Prezime, string Indeks);
+// ------------------------------------------------------------
+// --- upotreba ---
+var s1 = new Student("Ajna", "Hodzic", "PF-1234");
 var s2 = new Student("Ajna", "Hodzic", "PF-1234");
 
 Console.WriteLine(s1);
@@ -756,10 +755,7 @@ Console.WriteLine(s1 == s2);                 // True
 Console.WriteLine(ReferenceEquals(s1, s2));  // False
 
 var (ime, _, indeks) = s1;      // Deconstruct
-Console.WriteLine($"{ime}, {indeks}");
-
-public record Student(
-    string Ime, string Prezime, string Indeks);</pre></div>
+Console.WriteLine($"{ime}, {indeks}");</pre></div>
 <div class="stack"><div class="outbox">Student { Ime = Ajna, Prezime = Hodzic, Indeks = PF-1234 }
 True
 False
@@ -773,8 +769,13 @@ Ajna, PF-1234</div><p class="small">Pozicijska svojstva su <code>init</code>: mo
 <p class="kicker">Zapisi · Kopija sa izmjenom</p>
 <h2>with: kopija sa izmijenjenim članom</h2>
 <p class="explain">Zapis se ne mijenja. Izraz <code>with</code> pravi novu kopiju sa izmijenjenim članovima. Kopija je plitka: ako je član referenca na listu ili niz, oba zapisa dijele isti objekat.</p><div class="two">
-<div><p class="filelabel">11-Zapisi/Program.cs (izvod)</p>
-<pre>var ajna = new StudentOcjene("Ajna", 2, [8, 9]);
+<div><p class="filelabel">11-Zapisi/Program.cs (dijelovi)</p>
+<pre>// --- kontekst: zapis sa listom ---
+public record StudentOcjene(
+    string Ime, int Godina, List&lt;int&gt; Ocjene);
+// ------------------------------------------------------------
+// --- upotreba: with i plitka kopija ---
+var ajna = new StudentOcjene("Ajna", 2, [8, 9]);
 var starija = ajna with { Godina = 3 };
 
 starija.Ocjene.Add(10);          // dijeli listu s originalom
@@ -784,10 +785,7 @@ Console.WriteLine(isti);                              // True
 
 var nova = ajna with { Ocjene = [.. ajna.Ocjene] }; // nova
 nova.Ocjene.Add(7);
-Console.WriteLine($"{ajna.Ocjene.Count} {nova.Ocjene.Count}");
-
-public record StudentOcjene(
-    string Ime, int Godina, List&lt;int&gt; Ocjene);</pre></div>
+Console.WriteLine($"{ajna.Ocjene.Count} {nova.Ocjene.Count}");</pre></div>
 <div class="stack"><div class="outbox">8, 9, 10
 True
 3 4</div><p class="small"><strong>Zamka sa nizovima:</strong> generisani <code>Equals</code> poredi nizove po referenci (<code>EqualityComparer&lt;T&gt;.Default</code>), pa dva zapisa sa dva različita niza istog sadržaja nisu jednaka. Ako treba poređenje sadržaja, pišu se vlastiti <code>Equals</code> i <code>GetHashCode</code>.</p></div>
@@ -1150,7 +1148,7 @@ Prosjek: 65.00</div><p class="small">Primijeti <code>!</code> u <code>i.Bodovi!.
     count.textContent=`${i+1} / ${slides.length}`;
     const note=slides[i].querySelector('.notes');
     notesBody.textContent=note?note.textContent.trim():'';
-    try{localStorage.setItem('oopj12-15-slide',String(i));}catch(e){}
+    try{localStorage.setItem('oopj12-slide',String(i));}catch(e){}
   }
   function fit(){
     const stage=document.getElementById('stage');
@@ -1192,7 +1190,7 @@ Prosjek: 65.00</div><p class="small">Primijeti <code>!</code> u <code>i.Bodovi!.
   const qs=new URLSearchParams(location.search);
   let start=0;
   if(qs.has('slide'))start=Math.max(0,(parseInt(qs.get('slide'),10)||1)-1);
-  else{try{start=parseInt(localStorage.getItem('oopj12-15-slide')||'0',10)||0;}catch(e){}}
+  else{try{start=parseInt(localStorage.getItem('oopj12-slide')||'0',10)||0;}catch(e){}}
   show(start);
 </script>
 </body>

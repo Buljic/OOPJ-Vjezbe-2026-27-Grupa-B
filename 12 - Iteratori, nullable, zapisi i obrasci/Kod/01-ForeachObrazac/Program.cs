@@ -21,13 +21,13 @@ class Semestar
 
 class SemestarEnumerator
 {
-    private int _trenutna;
+    private int _i;
 
-    public int Current => _trenutna;
+    public int Current => _i;
 
     public bool MoveNext()
     {
-        _trenutna++;
-        return _trenutna <= 15;
+        _i++;
+        return _i <= 15;
     }
 }
